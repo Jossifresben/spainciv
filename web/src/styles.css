@@ -164,6 +164,8 @@ button.link:hover { text-decoration: underline; }
 
 .maplibregl-ctrl-bottom-right { margin-bottom: 4px; }
 .maplibregl-ctrl-top-right { top: 60px; right: 6px; }
+.relief-ctrl button { display: grid; place-items: center; color: #898781; }
+.relief-ctrl button[aria-pressed="true"] { color: var(--ink); background: #eef4fc; }
 .maplibregl-ctrl-attrib { font-size: 11px; }
 
 /* ---------- narrow desktop: keep the legend clear of the panel; drop the inset ---------- */

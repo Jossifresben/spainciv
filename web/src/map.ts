@@ -26,6 +26,12 @@ const ZC1 = 9.8; // city hexagons fully in
 const ZCMID = (ZC0 + ZC1) / 2;
 const SOURCE: Record<Kind, string> = { hex: "hexes", mun: "muns", city: "cities" };
 
+/** Open terrain tiles (terrarium-encoded) for the shaded relief; no key needed. */
+const RELIEF_TILES = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
+const RELIEF_ATTRIBUTION = '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Relieve / Relief: Mapterhorn</a>';
+const MOUNTAIN_ICON =
+  '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 16 7.5 6l3.2 5.6L13 8l5 8z" fill="currentColor"/></svg>';
+
 /** Opacity of a layer kind: a constant, or a ramp over a zoom range. */
 type Base = number | { z0: number; z1: number; from: 0 | 1; to: 0 | 1 };
 const DIM = 0.16;
@@ -52,6 +58,8 @@ export class AtlasMap {
   private hovered: { kind: Kind; id: number } | null = null;
   private lastActive: Kind = "hex";
   private sel: Selection | null = null;
+  private relief = localStorage.getItem("relief") !== "0";
+  private reliefBtn = document.createElement("button");
 
   constructor(private o: AtlasOptions) {
     this.map = new MLMap({
@@ -73,8 +81,9 @@ export class AtlasMap {
       const { data, options } = pillImage();
       this.map.addImage(PILL, data, options);
     });
-    this.map.addControl(new AttributionControl({ compact: true, customAttribution: "Datos / Data: INE" }), "bottom-right");
+    this.map.addControl(new AttributionControl({ compact: true, customAttribution: ["Datos / Data: INE", RELIEF_ATTRIBUTION] }), "bottom-right");
     this.map.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    this.map.addControl({ onAdd: () => this.reliefControl(), onRemove: () => this.reliefBtn.parentElement?.remove() }, "top-right");
     let warned = false;
     this.map.on("error", (e) => {
       if (!warned) console.warn("Basemap unavailable; data layers still work.", (e as unknown as { error?: { message?: string } }).error?.message);
@@ -95,13 +104,33 @@ export class AtlasMap {
       id: "hex-gap", type: "line", source: "hexes",
       paint: { "line-color": "#fcfcfb", "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.1, 6, 0.4, 8, 1.2] },
     }, before);
+    // Relief shading sits over the data fills (under borders and labels), so it reads through every colour.
+    m.addSource("dem", { type: "raster-dem", tiles: [RELIEF_TILES], tileSize: 512, encoding: "terrarium", maxzoom: 12 });
+    m.addLayer({
+      id: "relief", type: "hillshade", source: "dem",
+      layout: { visibility: this.relief ? "visible" : "none" },
+      paint: {
+        "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 10, 0.32],
+        "hillshade-illumination-direction": 315,
+        "hillshade-shadow-color": "rgba(11, 11, 11, 0.5)",
+        "hillshade-highlight-color": "rgba(255, 255, 255, 0.38)",
+        "hillshade-accent-color": "rgba(11, 11, 11, 0.12)",
+      },
+    }, before);
     m.addLayer({
       id: "prov-line", type: "line", source: "bounds", filter: ["==", ["get", "l"], "prov"],
       paint: { "line-color": "rgba(11,11,11,0.22)", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 9, 1] },
     }, before);
+    // Community borders: a light casing under a dark line, so they read over pale and dark fills alike.
+    m.addLayer({
+      id: "ca-casing", type: "line", source: "bounds", filter: ["==", ["get", "l"], "ca"],
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#fcfcfb", "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 4, 2.2, 7, 3.6, 10, 5] },
+    }, before);
     m.addLayer({
       id: "ca-line", type: "line", source: "bounds", filter: ["==", ["get", "l"], "ca"],
-      paint: { "line-color": "rgba(11,11,11,0.5)", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.7, 9, 1.5] },
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#0b0b0b", "line-opacity": 0.82, "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.9, 7, 1.5, 10, 2.2] },
     }, before);
     m.addLayer(hoverLayer("hex-hover", "hexes"), before);
     m.addLayer(selLayer("hex-sel", "hexes"), before);
@@ -112,7 +141,7 @@ export class AtlasMap {
     if (this.munsLoaded) return;
     const m = this.map;
     m.addSource("muns", { type: "geojson", data });
-    const under = m.getLayer("city-fill") ? "city-fill" : "prov-line";
+    const under = m.getLayer("city-fill") ? "city-fill" : "relief";
     m.addLayer({ id: "mun-fill", type: "fill", source: "muns", paint: { "fill-color": "#e1e0d9", "fill-opacity": 0 } }, under);
     m.addLayer({ id: "mun-nodata", type: "fill", source: "muns", filter: ["boolean", false], paint: { "fill-pattern": "hatch", "fill-opacity": 0 } }, under);
     m.addLayer({
@@ -132,12 +161,12 @@ export class AtlasMap {
     if (this.citiesLoaded) return;
     const m = this.map;
     m.addSource("cities", { type: "geojson", data });
-    m.addLayer({ id: "city-fill", type: "fill", source: "cities", paint: { "fill-color": "#e1e0d9", "fill-opacity": 0 } }, "prov-line");
-    m.addLayer({ id: "city-nodata", type: "fill", source: "cities", filter: ["boolean", false], paint: { "fill-pattern": "hatch", "fill-opacity": 0 } }, "prov-line");
+    m.addLayer({ id: "city-fill", type: "fill", source: "cities", paint: { "fill-color": "#e1e0d9", "fill-opacity": 0 } }, "relief");
+    m.addLayer({ id: "city-nodata", type: "fill", source: "cities", filter: ["boolean", false], paint: { "fill-pattern": "hatch", "fill-opacity": 0 } }, "relief");
     m.addLayer({
       id: "city-gap", type: "line", source: "cities",
       paint: { "line-color": "#fcfcfb", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.25, 12, 1], "line-opacity": 0 },
-    }, "prov-line");
+    }, "relief");
     m.addLayer(hoverLayer("city-hover", "cities"), "hex-sel");
     m.addLayer(selLayer("city-sel", "cities"), FIRST_LABEL_LAYER);
     this.citiesLoaded = true;
@@ -236,6 +265,31 @@ export class AtlasMap {
     if (this.lens) this.setLens(this.lens); // the colour blend depends on the view
     else this.applyOpacity();
     this.checkActive();
+  }
+
+  /** The relief on/off button, under the zoom buttons. */
+  private reliefControl(): HTMLElement {
+    const box = document.createElement("div");
+    box.className = "maplibregl-ctrl maplibregl-ctrl-group relief-ctrl";
+    const b = this.reliefBtn;
+    b.type = "button";
+    b.innerHTML = MOUNTAIN_ICON;
+    b.setAttribute("aria-pressed", String(this.relief));
+    b.addEventListener("click", () => this.setRelief(!this.relief));
+    box.appendChild(b);
+    return box;
+  }
+
+  setRelief(on: boolean): void {
+    this.relief = on;
+    localStorage.setItem("relief", on ? "1" : "0");
+    this.reliefBtn.setAttribute("aria-pressed", String(on));
+    if (this.map.getLayer("relief")) this.map.setLayoutProperty("relief", "visibility", on ? "visible" : "none");
+  }
+
+  setReliefLabel(label: string): void {
+    this.reliefBtn.title = label;
+    this.reliefBtn.setAttribute("aria-label", label);
   }
 
   setLang(lang: Lang): void {

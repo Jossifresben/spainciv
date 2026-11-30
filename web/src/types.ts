@@ -7,7 +7,7 @@ export type Kind = "hex" | "mun" | "city";
 
 export interface Lens {
   id: string;
-  group: "people" | "economy" | "households";
+  group: "people" | "economy" | "households" | "land";
   unit: string;
   scale: Scale;
   decimals: number;

@@ -1,5 +1,17 @@
 [
   {
+    "id": "copernicus_dem_glo90",
+    "url": "https://copernicus-dem-90m.s3.amazonaws.com/ (98 tiles, listed in pipeline/dem_tiles.json)",
+    "page": "https://registry.opendata.aws/copernicus-dem/",
+    "retrieved": "2026-11-30",
+    "bytes": 332860827,
+    "sha256": "157490ecbdbcf058dccaf245d037c70c71ae24042a0bbbb26c0b0c326f7e22b0",
+    "license": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; free use under the Copernicus DEM licence",
+    "publisher": "Copernicus",
+    "title_es": "Modelo digital de elevaciones Copernicus GLO-90 (90 m)",
+    "title_en": "Copernicus DEM GLO-90 digital elevation model (90 m)"
+  },
+  {
     "id": "ine_adrh_demo_30832",
     "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/30832.csv",
     "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=30832",

@@ -10,6 +10,7 @@ dependencies = [
   "pyogrio>=0.9",
   "pandas>=2.2",
   "numpy>=1.26",
+  "rasterio>=1.4",
 ]
 
 [dependency-groups]

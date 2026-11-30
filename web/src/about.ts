@@ -54,7 +54,7 @@ function render(meta: Meta, lang: Lang): void {
     <h1>${esc(A("title"))}</h1>
     <p class="lead">${esc(A("intro"))}</p>
     <h2>${esc(A("creditTitle"))}</h2><p>${A("credit")}</p>
-    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}
+    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}${P("how7")}
     <h2>${esc(A("lensesTitle"))}</h2>
     <div class="table-wrap"><table class="data-table"><thead><tr>
       <th>${esc(A("colLens"))}</th><th class="num">${esc(A("colYear"))}</th><th class="num">${esc(A("colSpain"))}</th>
@@ -65,7 +65,7 @@ function render(meta: Meta, lang: Lang): void {
       <th>${esc(A("colTitle"))}</th><th>${esc(A("colRetrieved"))}</th><th class="num">${esc(A("colSize"))}</th>
       <th>${esc(A("colSha"))}</th><th>${esc(A("colLicense"))}</th>
     </tr></thead><tbody>${sourceRows}</tbody></table></div>
-    <h2>${esc(A("limitsTitle"))}</h2><ul>${(["limit1", "limit2", "limit3", "limit4", "limit5"] as const).map((k) => `<li>${fill(A(k), vars)}</li>`).join("")}</ul>
+    <h2>${esc(A("limitsTitle"))}</h2><ul>${(["limit1", "limit2", "limit3", "limit4", "limit5", "limit6"] as const).map((k) => `<li>${fill(A(k), vars)}</li>`).join("")}</ul>
     <h2>${esc(A("techTitle"))}</h2>${P("tech")}
     <h2>${esc(A("licenseTitle"))}</h2>${P("license")}
     <p class="muted">${fill(A("generated"), vars)}</p>`;

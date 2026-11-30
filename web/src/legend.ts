@@ -15,6 +15,8 @@ export interface LegendArgs {
   kind: Kind;
   values: (number | null)[];
   lang: Lang;
+  /** "INE · 2025": publisher and year */
+  source: string;
   /** the selected place, marked on the histogram */
   place: { name: string; value: number | null } | null;
   onHover: (range: [number, number] | null) => void;
@@ -27,7 +29,7 @@ export function anchorAt(x: number, chars: number, width = W): "start" | "middle
 }
 
 /** Histogram legend: bars are places per value bin, coloured by the scale; hover highlights them. */
-export function renderLegend({ el, lens, kind, values, lang, place, onHover }: LegendArgs): void {
+export function renderLegend({ el, lens, kind, values, lang, source, place, onHover }: LegendArgs): void {
   const domain = lens.domain[kind];
   const counts = histogram(values, lens, domain, BINS);
   const max = Math.max(1, ...counts);
@@ -53,7 +55,7 @@ export function renderLegend({ el, lens, kind, values, lang, place, onHover }: L
   const placeText = place ? `${place.name} ${formatValue(place.value, lens, lang)}` : "";
   const label = (k: string) => esc(t(`lens.${lens.id}.${k}` as never, lang));
   el.innerHTML = `
-    <div class="legend-head"><span class="legend-name">${label("label")}</span><span class="legend-src">INE · ${lens.year}</span></div>
+    <div class="legend-head"><span class="legend-name">${label("label")}</span><span class="legend-src">${esc(source)}</span></div>
     <p class="legend-desc">${label("desc")}</p>
     <svg class="legend-svg" viewBox="0 ${-TOP} ${W} ${H + 30 + TOP}" role="img" aria-label="${label("label")}">
       ${bars}

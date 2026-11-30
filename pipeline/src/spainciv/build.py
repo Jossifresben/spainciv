@@ -11,6 +11,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+from . import dem
 from . import fetch as fetch_mod
 from .allocate import HEX_AREA_KM2, aggregate, municipal_weights, section_hex_shares
 from .cities import CITY_MIN_POP, CITY_R, city_cells, mixed_pieces
@@ -110,6 +111,21 @@ def main() -> None:
     layers = simplified_layers(extract(paths[SECC], paths[SECC].parent.parent.parent / "work" / "secciones_2025"),
                                fetch_mod.cache_dir() / "work" / "layers")
     log("simplified layers ready")
+
+    mun_geo = gpd.read_file(layers["mun"], engine="pyogrio")
+    tiles = dem.fetch_tiles(dem.tile_names(mun_geo.geometry.bounds.itertuples(index=False)))
+    zones = {
+        "hex": gpd.GeoDataFrame({"key": hexes.hex.values}, geometry=hexes.geometry.values, crs=4326),
+        "city": gpd.GeoDataFrame({"key": cities["cells"].hex.values}, geometry=cities["cells"].geometry.values, crs=4326),
+        "mun": gpd.GeoDataFrame({"key": mun_geo.CUMUN.values}, geometry=mun_geo.geometry.values, crs=4326),
+    }
+    terr = {k: finalize(v, "key").pivot(index="key", columns="lens", values="value")
+            for k, v in dem.zonal_terms(zones, mun_geo, tiles).items()}
+    hex_vals = hex_vals.join(terr["hex"], how="outer")
+    mun_vals = mun_vals.join(terr["mun"], how="outer")
+    cities["vals"] = cities["vals"].join(terr["city"], how="outer")
+    national.update(terr["ES"].iloc[0].to_dict())
+    log(f"terrain from {len(tiles)} DEM tiles")
 
     dec = {l.id: l.decimals for l in LENSES}
     write_hexes(hexes, hex_vals, hex_pop, top, dec)
@@ -238,7 +254,7 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
             "unmatchedPadronCodes": unmatched,
         },
         "lenses": lenses,
-        "sources": [manifest[s] for s in SOURCES],
+        "sources": [manifest[s] for s in [*SOURCES, dem.DEM_ID] if s in manifest],
     }, OUT / "meta.json")
 
 

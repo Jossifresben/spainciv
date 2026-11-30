@@ -119,7 +119,8 @@ def test_unmatched_codes_have_no_population():
 
 def test_every_lens_is_defined_once_with_sources():
     ids = [l.id for l in LENSES]
-    assert len(ids) == len(set(ids)) == 10
+    assert len(ids) == len(set(ids)) == 12
     assert all(l.sources for l in LENSES)
-    assert {l.group for l in LENSES} == {"people", "economy", "households"}
+    assert {l.group for l in LENSES} == {"people", "economy", "households", "land"}
+    assert {l.id for l in LENSES if l.level == "dem"} == {"elevation", "slope"}
     assert math.isclose(next(l for l in LENSES if l.id == "change").factor, 100.0)

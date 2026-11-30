@@ -1,6 +1,6 @@
 import "./styles.css";
 import { renderHeadline, renderProfile, subjectOf } from "./card";
-import { buildLayerData, esc, type Ctx } from "./context";
+import { buildLayerData, esc, sourceLabel, type Ctx } from "./context";
 import { formatValue } from "./format";
 import { detectLang, t, type Key } from "./i18n";
 import { CanaryInset } from "./inset";
@@ -83,6 +83,7 @@ async function boot(): Promise<void> {
     lb.setAttribute("aria-label", t("lang.switchLabel", state.lang));
     $<HTMLAnchorElement>("about-link").href = `about.html?lang=${state.lang}`;
     $("nav-peninsula").title = t("nav.peninsulaLabel", state.lang);
+    atlas.setReliefLabel(t("relief.label", state.lang));
   }
 
   function drawLegend(): void {
@@ -92,7 +93,7 @@ async function boot(): Promise<void> {
     const s = subjectOf(ctx, state.sel, state.lang);
     const v = s?.props?.[state.lens];
     const place = s?.props ? { name: s.name, value: typeof v === "number" ? v : null } : null;
-    renderLegend({ el: $("legend"), lens: lens(), kind, values, lang: state.lang, place, onHover: (r) => atlas.highlight(r) });
+    renderLegend({ el: $("legend"), lens: lens(), kind, values, lang: state.lang, source: sourceLabel(ctx, lens()), place, onHover: (r) => atlas.highlight(r) });
   }
 
   const cardHandlers = {

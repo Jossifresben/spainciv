@@ -110,17 +110,17 @@ The project is still for learning and showcase. A visitor should be able to expl
 - To keep one colour scale on screen, the other fills switch to the city domain across the same zoom range (a zoom-interpolated colour). The legend shows the small cells' histogram.
 - Selecting a small cell shows "Hexagon of 1 km²", its main municipality and its profile. Its id goes in the URL like any place.
 
-## Step 2: relief
+## Step 2: relief (built 2026-11-30)
 
-- **Backdrop.** A MapLibre `hillshade` layer from a `raster-dem` source, drawn under the data fills with the fills kept semi-opaque so the relief reads through. Lit from the north-west as usual. There is a toggle in the map chrome, on by default.
-- **Elevation and ruggedness lenses** (group "Land").
-  - Computed in the pipeline from a DEM, not from the tiles:
-    - elevation = mean elevation (m) over the land of each hexagon or municipality;
-    - ruggedness = standard deviation of elevation (m) over the same area, as usaciv does.
-  - Area-weighted, never population-weighted. There is no INE source for these, so each records its own source and licence in the manifest.
-- **Left to the builder.**
-  - The DEM: Copernicus GLO-90 (open on AWS, no login) or IGN MDT200 (CC BY 4.0). Prefer the IGN product if it can be fetched without a login.
-  - The terrain-tile provider for the backdrop: open, no API key, with attribution in the map and on About.
+- **Backdrop.** A MapLibre `hillshade` layer over the data fills, under the borders and labels. It uses Mapterhorn's open terrain tiles: terrarium encoding, CORS, no key, commercial use allowed, attribution requested. AWS terrain tiles were rejected because they send no CORS header. Lit from the north-west. A mountain button under the zoom buttons turns it off, and the choice is remembered.
+- **Lenses** (group "Land"):
+  - **average elevation** (m);
+  - **average slope** (%).
+
+  Both come from the Copernicus DEM GLO-90 (2021 release, 98 tiles on AWS open data, hashes in `pipeline/dem_tiles.json`). Each place's land pixels (within the municipalities' union) are averaged with cos(latitude) weights, giving area-weighted Σw·x / Σw. They are computed directly per hexagon, city hexagon and municipality, not via sections, because rural sections can be larger than a hexagon.
+- **Change from the first draft:** ruggedness is the **mean slope**, not the standard deviation of elevation. The standard deviation grows with the size of the area, so Spain, municipalities and hexagons would not be comparable, and Spain's own figure would be meaningless.
+- Places smaller than a pixel take the elevation at their representative point. Their slope stays "no data".
+- Also in this round: community borders get a light casing under a darker line, so they read over every fill.
 
 ## Step 3: land cover
 

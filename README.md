@@ -19,6 +19,7 @@ Hexpaña is an interactive, bilingual (ES/EN) map for exploring Spain: who lives
 | Economy | Net income per person | Income Atlas (30824) | 2024 | census section |
 | Economy | Inequality (Gini) | Income Atlas (37677) | 2024 | census section |
 | Households | Household size · Single-person households | Income Atlas, demographics (30832) | 2024 | census section |
+| Land | Average elevation · Average slope | Copernicus DEM GLO-90 (90 m pixels), not INE | 2021 release | pixel (area-weighted per place) |
 
 What you can do in the app:
 - pick a lens from the selector above the map;
@@ -43,10 +44,11 @@ INE CSV + census-section map ──► fetch (sha256 manifest) ──► parse �
    - Municipality-only data (Padrón population) is spread by where people actually live: the section populations, not a uniform smear over huge municipalities like Cáceres.
    - A hexagon is kept if ≥15% of it is land or ≥50 people live in it. Every section also keeps its largest hexagon, so islets (Cabrera, La Graciosa) and exclaves (Llívia, Treviño) never disappear. Shares are renormalised, so totals are conserved exactly.
 5. **More detail in cities.** Every big hexagon with ≥ 100,000 residents (83 of them, 47% of the population) is split into 1.25 km hexagons (~1 km², 8,207 in all), clipped to the union of the split hexagons so a city is one seamless honeycomb. Sections are allocated to them exactly as to big hexagons, then scaled by each section's share inside the split region, so the cells add up exactly to the hexagons they replace (`pipeline/src/spainciv/cities.py`). They fade in between zoom 9.0 and 9.8; while they show, every fill switches to their colour scale, so a single legend reads everything on screen.
-6. **Ratios done right.** Every lens is numerator/denominator of additive quantities (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Household lenses weight by households (= population / household size), not people. Gini is the one non-additive measure: hexagons show the population-weighted mean of section Ginis, and the UI says so.
-7. **Missing data is never zero.** INE's `.`/`..` markers stay missing. A section without its own value takes its municipality's value; these are counted and disclosed. If both are missing, the place is hatched as "no data".
-8. **The map.** MapLibre GL over a quiet OpenFreeMap basemap. Hexagons cross-fade into municipalities between zoom 7.4 and 8.2. Colours follow a one-hue sequential ramp (blue, light → dark), or red–grey–blue for population change, over the 2nd–98th percentile of the places shown. The legend is a histogram of places.
-9. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if ES and EN ever differ in keys.
+6. **Relief.** Shaded relief from Mapterhorn's open terrain tiles sits over the fills (a mountain button turns it off). The Land lenses are computed in the pipeline from 98 Copernicus GLO-90 tiles (hashes in `pipeline/dem_tiles.json`): each place's land pixels are averaged, weighted by cos(latitude), so values are area-weighted means (`pipeline/src/spainciv/dem.py`). Ruggedness is the average slope, not the standard deviation of elevation, because the latter grows with the size of the place and would make Spain, municipalities and hexagons incomparable.
+7. **Ratios done right.** Every lens is numerator/denominator of additive quantities (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Household lenses weight by households (= population / household size), not people. Gini is the one non-additive measure: hexagons show the population-weighted mean of section Ginis, and the UI says so.
+8. **Missing data is never zero.** INE's `.`/`..` markers stay missing. A section without its own value takes its municipality's value; these are counted and disclosed. If both are missing, the place is hatched as "no data".
+9. **The map.** MapLibre GL over a quiet OpenFreeMap basemap. Hexagons cross-fade into municipalities between zoom 7.4 and 8.2. Colours follow a one-hue sequential ramp (blue, light → dark), or red–grey–blue for population change, over the 2nd–98th percentile of the places shown. The legend is a histogram of places.
+10. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if ES and EN ever differ in keys.
 
 ## Repository layout
 
@@ -70,7 +72,7 @@ Requirements: Node ≥ 20, and [uv](https://docs.astral.sh/uv/) for the pipeline
 cd web && npm install && npm run dev      # http://localhost:5173
 ```
 
-Rebuild the data (downloads ~1 GB from INE into `~/.cache/spainciv` the first time, then takes ~15 s):
+Rebuild the data (downloads ~1 GB from INE and ~330 MB of Copernicus elevation tiles into `~/.cache/spainciv` the first time, then takes ~25 s):
 
 ```bash
 cd pipeline && uv run python -m spainciv.build
@@ -79,7 +81,7 @@ cd pipeline && uv run python -m spainciv.build
 Tests:
 
 ```bash
-cd pipeline && uv run --group dev pytest   # 68 tests, including checks on the built data
+cd pipeline && uv run --group dev pytest   # 72 tests, including checks on the built data
 cd web && npm test                         # 36 tests
 ```
 
@@ -116,6 +118,7 @@ v1 was built in a single Claude Code session (Claude Opus 5.5) on 30 November 20
 - A hexagon's value is a computed allocation (people assumed evenly spread within each census section), not a measurement.
 - Years differ: population is from 2025; income and demographics from 2024. 15 municipalities created after 2015 have no population change.
 - Foreign nationals measures nationality, not place of birth.
+- The Copernicus DEM is a surface model: in cities and forests it includes buildings and trees.
 - Light mode only for now.
 
 ## En español
@@ -124,4 +127,4 @@ Hexpaña es un mapa interactivo y bilingüe para explorar España con datos del 
 
 ## Licence
 
-Code: MIT (see `LICENSE`). Data: © INE, reuse permitted with attribution ("Fuente: INE"). Basemap: © OpenMapTiles, © OpenStreetMap contributors, via OpenFreeMap.
+Code: MIT (see `LICENSE`). Data: © INE, reuse permitted with attribution ("Fuente: INE"). Elevation: Copernicus DEM GLO-90, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA. Relief tiles: Mapterhorn (see mapterhorn.com/attribution). Basemap: © OpenMapTiles, © OpenStreetMap contributors, via OpenFreeMap.

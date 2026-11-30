@@ -49,6 +49,12 @@ export function rankOf(v: number, sortedDesc: number[]): number {
   return lo + 1;
 }
 
+/** "INE · 2025", "Copernicus · 2021": who publishes a lens's data, and its year. */
+export function sourceLabel(ctx: Ctx, lens: Lens): string {
+  const pubs = [...new Set(lens.sources.map((id) => ctx.meta.sources.find((s) => s.id === id)?.publisher).filter(Boolean))];
+  return `${pubs.join(", ") || "INE"} · ${lens.year}`;
+}
+
 /** "Province, Community" (just one name for single-province communities like Madrid). */
 export function placeLine(ctx: Ctx, prov: string): string {
   const pf = ctx.placesFile;

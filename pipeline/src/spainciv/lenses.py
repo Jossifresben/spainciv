@@ -19,6 +19,7 @@ HH_SIZE = "Tamaño medio del hogar"
 DEMO, RENTA, GINI, PADRON, SECC = (
     "ine_adrh_demo_30832", "ine_adrh_renta_30824", "ine_adrh_gini_37677", "ine_padron_29005", "ine_secciones_2025",
 )
+DEM = "copernicus_dem_glo90"
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,7 @@ class LensDef:
     unit: str
     scale: str  # 'log' | 'linear' | 'diverging'
     decimals: int
-    level: str  # finest level the data exists at: 'sec' | 'mun'
+    level: str  # finest level the data exists at: 'sec' | 'mun' | 'dem' (computed from the elevation pixels)
     year: int
     sources: tuple[str, ...]
     indicator: str | None = None  # ADRH indicator name
@@ -48,6 +49,8 @@ LENSES: list[LensDef] = [
     LensDef("gini", "economy", "index", "linear", 1, "sec", 2024, (GINI, DEMO), "Índice de Gini"),
     LensDef("hhsize", "households", "people", "linear", 2, "sec", 2024, (DEMO,), HH_SIZE),
     LensDef("single", "households", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de hogares unipersonales", weight="hh"),
+    LensDef("elevation", "land", "m", "linear", 0, "dem", 2021, (DEM,)),
+    LensDef("slope", "land", "pct", "linear", 1, "dem", 2021, (DEM,)),
 ]
 BY_ID = {l.id: l for l in LENSES}
 ADRH_INDICATORS = {POP, HH_SIZE} | {l.indicator for l in LENSES if l.indicator}

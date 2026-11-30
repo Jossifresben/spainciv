@@ -2,7 +2,7 @@ import { scaleT } from "./scale";
 import type { Kind, Lens, Props } from "./types";
 
 /** Lens groups in display order: the selector's optgroups and the profile's headings. */
-export const GROUP_ORDER: readonly Lens["group"][] = ["people", "economy", "households"];
+export const GROUP_ORDER: readonly Lens["group"][] = ["people", "economy", "households", "land"];
 
 export function groupLenses(lenses: Lens[]): { group: Lens["group"]; lenses: Lens[] }[] {
   return GROUP_ORDER.map((group) => ({ group, lenses: lenses.filter((l) => l.group === group) })).filter((g) => g.lenses.length);

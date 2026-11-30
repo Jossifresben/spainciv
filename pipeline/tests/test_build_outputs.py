@@ -113,3 +113,14 @@ def test_ceuta_and_melilla_present(muns, hexes):
     assert {"51001", "52001"} <= codes
     in_hexes = {m.split(":")[0] for f in hexes for m in str(f["properties"]["m"]).split(",") if m}
     assert {"51001", "52001"} <= in_hexes
+
+
+def test_terrain_lenses_are_plausible(meta, muns):
+    lenses = {l["id"]: l for l in meta["lenses"]}
+    assert 550 <= lenses["elevation"]["national"] <= 800  # Spain's mean elevation is ~660 m
+    assert lenses["elevation"]["coverage"]["mun"] == meta["totals"]["municipalities"]
+    by_code = {f["properties"]["c"]: f["properties"] for f in muns}
+    assert 600 <= by_code["28079"]["elevation"] <= 720  # Madrid
+    assert by_code["41091"]["elevation"] <= 40  # Sevilla
+    assert by_code["41091"]["slope"] < by_code["38026"]["slope"]  # Sevilla is flatter than La Orotava
+    assert any(s["id"] == "copernicus_dem_glo90" for s in meta["sources"])

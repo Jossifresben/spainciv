@@ -19,6 +19,8 @@ const es = {
     "<strong>Al acercarse, municipios.</strong> Con poco zoom se ven hexágonos; al acercarse, el mapa pasa a los {muns} municipios, con sus cifras oficiales exactas. La escala de color va del percentil 2 al 98 de los lugares mostrados, y la leyenda es un histograma que marca la media de España y el lugar seleccionado: al pasar el cursor por una barra se resaltan esos lugares. Al elegir un lugar, el panel muestra primero su valor y después su perfil: cada indicador comparado con España.",
   how6:
     "<strong>Más detalle en las ciudades.</strong> Cada hexágono grande con 100.000 habitantes o más ({parents} en total) se divide en hexágonos de {ckm} km de vértice a vértice (aproximadamente {carea} km²), {cities} en total. Se calculan igual que los grandes, desde las secciones censales, y suman exactamente lo mismo que el hexágono que sustituyen. Aparecen al acercarse a una ciudad; mientras se ven, todo el mapa usa su escala de color.",
+  how7:
+    "<strong>Relieve.</strong> El sombreado del relieve, que puede apagarse con el botón de la montaña, usa las teselas abiertas de Mapterhorn. La altitud media y la pendiente media se calculan aparte, desde el modelo de elevaciones Copernicus GLO-90 (píxeles de 90 m): para cada hexágono, hexágono urbano o municipio se promedian los píxeles de su tierra, ponderados por su superficie real. La pendiente media (y no la desviación típica de la altitud) se elige porque no depende del tamaño del lugar, así que España, un municipio y un hexágono son comparables.",
   lensesTitle: "Indicadores",
   colLens: "Indicador",
   colYear: "Año",
@@ -44,6 +46,7 @@ const es = {
   limit4:
     "Los años no coinciden: la población es de 2025; la renta y la demografía, de 2024. {new} municipios creados después de 2015 no tienen cambio de población, y {merged} códigos antiguos del Padrón corresponden a municipios fusionados, sin población actual.",
   limit5: "La población extranjera mide la nacionalidad, no el lugar de nacimiento.",
+  limit6: "El modelo Copernicus es de superficie: en ciudades y bosques incluye edificios y árboles, así que la altitud y la pendiente allí son algo mayores que las del suelo.",
   techTitle: "Tecnología",
   tech:
     "Datos procesados con Python (geopandas, shapely, pyproj) y mapshaper; mapa con MapLibre GL y teselas de OpenFreeMap (© OpenMapTiles, © colaboradores de OpenStreetMap). Es un sitio estático: sin servidor propio ni base de datos.",
@@ -73,6 +76,8 @@ const en: typeof es = {
     "<strong>Zoom in for municipalities.</strong> Zoomed out you see hexagons; zoom in and the map switches to the {muns} municipalities with their exact official figures. The colour scale spans the 2nd to 98th percentile of the places shown, and the legend is a histogram that marks Spain's average and the selected place: hover a bar to highlight those places. Pick a place and the panel shows its value first, then its profile: every indicator compared with Spain.",
   how6:
     "<strong>More detail in cities.</strong> Every big hexagon with 100,000 or more residents ({parents} of them) is split into hexagons {ckm} km corner to corner (about {carea} km²), {cities} in all. They are computed like the big ones, from census sections, and add up exactly to the hexagon they replace. They appear as you zoom into a city; while they are on screen, the whole map uses their colour scale.",
+  how7:
+    "<strong>Relief.</strong> The relief shading, which the mountain button turns off, uses Mapterhorn's open terrain tiles. Average elevation and average slope are computed separately, from the Copernicus GLO-90 elevation model (90 m pixels): for every hexagon, city hexagon or municipality, the pixels on its land are averaged, weighted by their true area. Average slope (rather than the spread of elevations) is used because it does not depend on the size of the place, so Spain, a municipality and a hexagon are comparable.",
   lensesTitle: "Indicators",
   colLens: "Indicator",
   colYear: "Year",
@@ -98,6 +103,7 @@ const en: typeof es = {
   limit4:
     "Years differ: population is from 2025; income and demographics from 2024. {new} municipalities created after 2015 have no population change, and {merged} old register codes belong to merged municipalities with no current population.",
   limit5: "Foreign nationals measures nationality, not place of birth.",
+  limit6: "The Copernicus model is a surface model: in cities and forests it includes buildings and trees, so elevation and slope there are slightly higher than the bare ground.",
   techTitle: "Technology",
   tech:
     "Data processed with Python (geopandas, shapely, pyproj) and mapshaper; map drawn with MapLibre GL on OpenFreeMap tiles (© OpenMapTiles, © OpenStreetMap contributors). It is a static site: no server of its own, no database.",

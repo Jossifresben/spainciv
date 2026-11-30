@@ -6,6 +6,7 @@ const MINUS = "−";
 
 const UNITS: Record<string, Record<Lang, (n: string) => string>> = {
   per_km2: { es: (n) => `${n} hab./km²`, en: (n) => `${n} people/km²` },
+  m: { es: (n) => `${n} m`, en: (n) => `${n} m` },
   pct: { es: (n) => `${n} %`, en: (n) => `${n}%` },
   years: { es: (n) => `${n} años`, en: (n) => `${n} years` },
   eur: { es: (n) => `${n} €`, en: (n) => `€${n}` },

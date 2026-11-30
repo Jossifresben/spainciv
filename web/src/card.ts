@@ -1,4 +1,4 @@
-import { esc, placeLine, rankOf, type Ctx } from "./context";
+import { esc, placeLine, rankOf, sourceLabel, type Ctx } from "./context";
 import { formatInt, formatNumber, formatValue } from "./format";
 import { t } from "./i18n";
 import { groupLenses, profileRows } from "./profile";
@@ -102,7 +102,7 @@ function sourceLine(ctx: Ctx, lens: Lens, lang: Lang): string {
     .map((id) => ctx.meta.sources.find((s) => s.id === id))
     .filter((s) => s !== undefined)
     .map((s) => `<a href="${esc(s.page)}" target="_blank" rel="noopener">${esc(lang === "es" ? s.title_es : s.title_en)}</a>`);
-  return `<p class="card-source">${esc(t("card.source", lang))} (${esc(t(`lens.${lens.id}.label` as never, lang))}): INE · ${lens.year}. ${srcs.join(" · ")}</p>`;
+  return `<p class="card-source">${esc(t("card.source", lang))} (${esc(t(`lens.${lens.id}.label` as never, lang))}): ${esc(sourceLabel(ctx, lens))}. ${srcs.join(" · ")}</p>`;
 }
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
