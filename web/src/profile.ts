@@ -1,5 +1,5 @@
 import { scaleT } from "./scale";
-import type { Lens, Props } from "./types";
+import type { Kind, Lens, Props } from "./types";
 
 /** Lens groups in display order: the selector's optgroups and the profile's headings. */
 export const GROUP_ORDER: readonly Lens["group"][] = ["people", "economy", "households"];
@@ -17,8 +17,8 @@ export interface ProfileRow {
   tick: number | null;
 }
 
-/** One row per lens for a place (props) or for Spain (props = null), on the hex or municipal domain. */
-export function profileRows(lenses: Lens[], props: Props | null, kind: "hex" | "mun"): ProfileRow[] {
+/** One row per lens for a place (props) or for Spain (props = null), on that layer's colour domain. */
+export function profileRows(lenses: Lens[], props: Props | null, kind: Kind): ProfileRow[] {
   return lenses.map((lens) => {
     const domain = lens.domain[kind];
     const raw = props ? props[lens.id] : lens.national;

@@ -104,3 +104,18 @@ def test_population_conserved():
     terms = pd.DataFrame({"unit": mun_pop.index, "lens": "pop", "num": mun_pop.values, "den": 1.0})
     agg = aggregate(terms, w.rename(columns={"mun": "unit"}))
     assert agg.num.sum() == pytest.approx(mun_pop.sum(), abs=1e-6)
+
+
+def test_clipped_cells_use_their_own_area():
+    """Cells clipped to a region: land share and the land cap use each cell's own area."""
+    from spainciv.allocate import candidate_hexes
+
+    s = sections([("A", "m1", 0, 0, 10, 10)])
+    pop = pd.Series({"A": 1000.0})
+    cells = candidate_hexes(s.total_bounds, "P")
+    cells["geometry"] = cells.geometry.intersection(box(0, 0, 5 * KM, 10 * KM))
+    cells = cells[~cells.geometry.is_empty]
+    pieces, kept = section_hex_shares(s, pop, "P", cells=cells)
+    assert pieces.groupby("sec").share.sum().round(12).eq(1.0).all()
+    area = kept.set_index("hex").geometry.area / 1e6
+    assert (kept.set_index("hex").land_km2 <= area + 1e-9).all()

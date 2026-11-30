@@ -1,14 +1,14 @@
 import "./styles.css";
 import { renderHeadline, renderProfile, subjectOf } from "./card";
-import { buildMunData, esc, type Ctx } from "./context";
+import { buildLayerData, esc, type Ctx } from "./context";
 import { formatValue } from "./format";
 import { detectLang, t, type Key } from "./i18n";
 import { CanaryInset } from "./inset";
 import { renderLegend } from "./legend";
-import { AtlasMap, CANARIAS, PENINSULA } from "./map";
+import { AtlasMap, CANARIAS, CEUTA_MELILLA, PENINSULA } from "./map";
 import { renderLensSelect, renderRanking, renderViewSeg, setupSearch } from "./panel";
 import { makePlaces } from "./search";
-import type { Lang, Meta, PlacesFile, Props, Selection, View } from "./types";
+import type { Kind, Lang, Meta, PlacesFile, Props, Selection, View } from "./types";
 import { readState, writeState } from "./url";
 
 type FC = { type: "FeatureCollection"; features: { id: number; properties: Props; geometry: { coordinates: number[][][] } }[] };
@@ -53,6 +53,7 @@ async function boot(): Promise<void> {
     hexByKey: new Map(hexes.features.map((f) => [String(f.properties.h), f.properties])),
     hexValues: new Map(meta.lenses.map((l) => [l.id, hexes.features.map((f) => f.properties[l.id] as number | null)])),
     muns: null,
+    cities: null,
   };
   const lens = () => ctx.lenses.get(state.lens)!;
 
@@ -81,11 +82,13 @@ async function boot(): Promise<void> {
     lb.textContent = t("lang.switch", state.lang);
     lb.setAttribute("aria-label", t("lang.switchLabel", state.lang));
     $<HTMLAnchorElement>("about-link").href = `about.html?lang=${state.lang}`;
+    $("nav-peninsula").title = t("nav.peninsulaLabel", state.lang);
   }
 
   function drawLegend(): void {
     const kind = atlas.active();
-    const values = kind === "mun" && ctx.muns ? ctx.muns.values.get(state.lens)! : ctx.hexValues.get(state.lens)!;
+    const layer = kind === "mun" ? ctx.muns : kind === "city" ? ctx.cities : null;
+    const values = layer ? layer.values.get(state.lens)! : ctx.hexValues.get(state.lens)!;
     const s = subjectOf(ctx, state.sel, state.lang);
     const v = s?.props?.[state.lens];
     const place = s?.props ? { name: s.name, value: typeof v === "number" ? v : null } : null;
@@ -156,12 +159,12 @@ async function boot(): Promise<void> {
       void ensureMuns().then(drawSelection);
       const p = ctx.placeByCode.get(sel.key);
       if (fly && p) atlas.fitBbox(p.bbox);
-    } else if (sel?.kind === "hex" && fly) {
-      const f = hexes.features.find((x) => x.properties.h === sel.key);
+    } else if (sel && fly) {
+      const f = (sel.kind === "city" ? cityFeatures : hexes.features).find((x) => x.properties.h === sel.key);
       if (f) {
         const xs = f.geometry.coordinates[0].map((c) => c[0]);
         const ys = f.geometry.coordinates[0].map((c) => c[1]);
-        atlas.fitBbox([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 8);
+        atlas.fitBbox([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], sel.kind === "city" ? 11.5 : 8);
       }
     }
     drawSelection();
@@ -172,7 +175,7 @@ async function boot(): Promise<void> {
   let munsPromise: Promise<void> | null = null;
   function ensureMuns(): Promise<void> {
     munsPromise ??= getJSON<FC>("data/municipalities.geojson").then((fc) => {
-      ctx.muns = buildMunData(fc.features, meta.lenses);
+      ctx.muns = buildLayerData(fc.features, meta.lenses, "c");
       atlas.setMunicipalities(fc as never);
       drawRanking();
       drawSelection();
@@ -180,12 +183,25 @@ async function boot(): Promise<void> {
     return munsPromise;
   }
 
-  function tooltip(props: Props | null, kind: "hex" | "mun", point: { x: number; y: number }): void {
+  let cityFeatures: FC["features"] = [];
+  let citiesPromise: Promise<void> | null = null;
+  /** City hexagons load the first time the map zooms in close (or a link names one). */
+  function ensureCities(): Promise<void> {
+    citiesPromise ??= getJSON<FC>("data/cities.geojson").then((fc) => {
+      cityFeatures = fc.features;
+      ctx.cities = buildLayerData(fc.features, meta.lenses, "h");
+      atlas.setCities(fc as never);
+      drawSelection();
+    });
+    return citiesPromise;
+  }
+
+  function tooltip(props: Props | null, kind: Kind, point: { x: number; y: number }): void {
     const tip = $("tooltip");
     if (!props || isMobile()) { tip.hidden = true; return; }
     const first = String(props.m || "").split(",")[0]?.split(":")[0];
     const name = kind === "mun" ? String(props.n) : (ctx.placeByCode.get(first)?.name ?? "—");
-    tip.innerHTML = `<strong>${esc(name)}</strong>${kind === "hex" ? ` <span class="muted">⬡</span>` : ""}<br>${esc(formatValue(props[state.lens] as number | null, lens(), state.lang))}`;
+    tip.innerHTML = `<strong>${esc(name)}</strong>${kind !== "mun" ? ` <span class="muted">⬡</span>` : ""}<br>${esc(formatValue(props[state.lens] as number | null, lens(), state.lang))}`;
     tip.hidden = false;
     const box = $("map").getBoundingClientRect();
     tip.style.left = `${Math.min(point.x + 14, box.width - tip.offsetWidth - 8)}px`;
@@ -196,6 +212,7 @@ async function boot(): Promise<void> {
   $("lang-btn").addEventListener("click", () => setLang(state.lang === "es" ? "en" : "es"));
   $("nav-peninsula").addEventListener("click", () => atlas.goTo(PENINSULA));
   $("nav-canarias").addEventListener("click", () => atlas.goTo(CANARIAS));
+  $("nav-ceutamelilla").addEventListener("click", () => atlas.goTo(CEUTA_MELILLA));
   $("sheet-handle").addEventListener("click", () => $("panel").classList.toggle("expanded"));
   setupSearch($<HTMLInputElement>("search"), $<HTMLUListElement>("search-results"), ctx, () => state.lang, (code) =>
     select({ kind: "mun", key: code }, true),
@@ -209,7 +226,12 @@ async function boot(): Promise<void> {
   atlas.setView(state.view);
   void inset.setLens(lens());
   const fly = !sharedView;
-  if (url.place && /^\d{5}$/.test(url.place)) select({ kind: "mun", key: url.place }, fly);
+  atlas.map.on("moveend", () => { if (atlas.map.getZoom() >= 8.5 && state.view !== "mun") void ensureCities(); });
+  if (atlas.map.getZoom() >= 8.5 && state.view !== "mun") void ensureCities();
+  if (url.place && /^[PC]c/.test(url.place)) {
+    const key = url.place;
+    void ensureCities().then(() => { if (ctx.cities?.props.has(key)) select({ kind: "city", key }, fly); });
+  } else if (url.place && /^\d{5}$/.test(url.place)) select({ kind: "mun", key: url.place }, fly);
   else if (url.place && ctx.hexByKey.has(url.place)) select({ kind: "hex", key: url.place }, fly);
   if (state.view !== "hex") setTimeout(() => void ensureMuns(), 1200);
   document.body.classList.add("ready");

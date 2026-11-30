@@ -3,7 +3,7 @@
 **Spain, municipality by municipality, from public data.**
 *España, municipio a municipio, con datos públicos.*
 
-Hexpaña is an interactive, bilingual (ES/EN) map for exploring Spain: who lives where, how old they are, what they earn, how unequal it is, and what households look like. Zoomed out, the country is a mosaic of equal-area hexagons. Zoom in, and the map hands off to all 8,132 municipalities with their exact official figures. Every number traces back to a recorded INE source.
+Hexpaña is an interactive, bilingual (ES/EN) map for exploring Spain: who lives where, how old they are, what they earn, how unequal it is, and what households look like. Zoomed out, the country is a mosaic of equal-area hexagons. Zoom in, and the map hands off to all 8,132 municipalities with their exact official figures; zoom into a big city and it splits again into 1 km² hexagons, so you can see its neighbourhoods. Ceuta and Melilla are on the main map, with their own jump button. Every number traces back to a recorded INE source.
 
 > **Credit.** The idea of drawing a country as a hex mosaic built only from public data comes from Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/), which did it for the United States. Hexpaña is an **independent design and implementation**: it uses no code, graphics or data from usaciv, and its look, indicators and method are designed for Spain.
 
@@ -42,10 +42,11 @@ INE CSV + census-section map ──► fetch (sha256 manifest) ──► parse �
    - Section-level indicators (income, age, households…) are spread by area share. That's why you can see the rich northwest and poorer south *inside* Madrid.
    - Municipality-only data (Padrón population) is spread by where people actually live: the section populations, not a uniform smear over huge municipalities like Cáceres.
    - A hexagon is kept if ≥15% of it is land or ≥50 people live in it. Every section also keeps its largest hexagon, so islets (Cabrera, La Graciosa) and exclaves (Llívia, Treviño) never disappear. Shares are renormalised, so totals are conserved exactly.
-5. **Ratios done right.** Every lens is numerator/denominator of additive quantities (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Household lenses weight by households (= population / household size), not people. Gini is the one non-additive measure: hexagons show the population-weighted mean of section Ginis, and the UI says so.
-6. **Missing data is never zero.** INE's `.`/`..` markers stay missing. A section without its own value takes its municipality's value; these are counted and disclosed. If both are missing, the place is hatched as "no data".
-7. **The map.** MapLibre GL over a quiet OpenFreeMap basemap. Hexagons cross-fade into municipalities between zoom 7.4 and 8.2. Colours follow a one-hue sequential ramp (blue, light → dark), or red–grey–blue for population change, over the 2nd–98th percentile of the places shown. The legend is a histogram of places.
-8. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if ES and EN ever differ in keys.
+5. **More detail in cities.** Every big hexagon with ≥ 100,000 residents (83 of them, 47% of the population) is split into 1.25 km hexagons (~1 km², 8,207 in all), clipped to the union of the split hexagons so a city is one seamless honeycomb. Sections are allocated to them exactly as to big hexagons, then scaled by each section's share inside the split region, so the cells add up exactly to the hexagons they replace (`pipeline/src/spainciv/cities.py`). They fade in between zoom 9.0 and 9.8; while they show, every fill switches to their colour scale, so a single legend reads everything on screen.
+6. **Ratios done right.** Every lens is numerator/denominator of additive quantities (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Household lenses weight by households (= population / household size), not people. Gini is the one non-additive measure: hexagons show the population-weighted mean of section Ginis, and the UI says so.
+7. **Missing data is never zero.** INE's `.`/`..` markers stay missing. A section without its own value takes its municipality's value; these are counted and disclosed. If both are missing, the place is hatched as "no data".
+8. **The map.** MapLibre GL over a quiet OpenFreeMap basemap. Hexagons cross-fade into municipalities between zoom 7.4 and 8.2. Colours follow a one-hue sequential ramp (blue, light → dark), or red–grey–blue for population change, over the 2nd–98th percentile of the places shown. The legend is a histogram of places.
+9. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if ES and EN ever differ in keys.
 
 ## Repository layout
 
@@ -78,8 +79,8 @@ cd pipeline && uv run python -m spainciv.build
 Tests:
 
 ```bash
-cd pipeline && uv run --group dev pytest   # 62 tests, including checks on the built data
-cd web && npm test                         # 30 tests
+cd pipeline && uv run --group dev pytest   # 68 tests, including checks on the built data
+cd web && npm test                         # 36 tests
 ```
 
 ## Deploy

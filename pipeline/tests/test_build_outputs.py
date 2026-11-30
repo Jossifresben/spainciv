@@ -85,3 +85,31 @@ def test_canary_hexes_in_own_frame(hexes):
     assert 50 < len(canary) < 300
     assert all(max(x for x, _ in f["geometry"]["coordinates"][0]) < -13.0 for f in canary)
     assert all(f["properties"]["f"] == "P" for f in hexes if f["geometry"]["coordinates"][0][0][0] > -10.0)
+
+
+@pytest.fixture(scope="module")
+def cities():
+    return json.loads((DATA / "cities.geojson").read_text())["features"]
+
+
+def test_city_cells_conserve_their_split_hexagons(meta, hexes, cities):
+    split = [f["properties"]["pop"] for f in hexes if (f["properties"]["pop"] or 0) >= meta["city"]["minPop"]]
+    assert len(split) == meta["city"]["parents"]
+    total = sum(f["properties"]["pop"] or 0 for f in cities)
+    assert abs(total - sum(split)) <= 0.5 * len(cities)  # only per-cell rounding
+
+
+def test_city_cells_shape(meta, cities):
+    assert 5_000 <= len(cities) == meta["city"]["count"] <= 12_000
+    assert len({f["properties"]["h"] for f in cities}) == len(cities)
+    assert all(0 <= f["properties"]["land"] <= meta["city"]["areaKm2"] + 0.01 for f in cities)
+    for l in meta["lenses"]:
+        lo, hi = l["domain"]["city"]
+        assert lo < hi
+
+
+def test_ceuta_and_melilla_present(muns, hexes):
+    codes = {f["properties"]["c"] for f in muns}
+    assert {"51001", "52001"} <= codes
+    in_hexes = {m.split(":")[0] for f in hexes for m in str(f["properties"]["m"]).split(",") if m}
+    assert {"51001", "52001"} <= in_hexes

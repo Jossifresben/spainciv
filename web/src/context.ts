@@ -9,12 +9,14 @@ export interface Ctx {
   placesFile: PlacesFile;
   hexByKey: Map<string, Props>;
   hexValues: Map<string, (number | null)[]>;
-  muns: MunData | null;
+  muns: LayerData | null;
+  cities: LayerData | null;
 }
 
-export interface MunData {
+/** A lazily loaded layer (municipalities or city hexagons), keyed by code or id. */
+export interface LayerData {
   props: Map<string, Props>;
-  /** per lens: municipal values sorted high to low (for ranks) */
+  /** per lens: values sorted high to low (for ranks) */
   sorted: Map<string, number[]>;
   values: Map<string, (number | null)[]>;
 }
@@ -22,9 +24,9 @@ export interface MunData {
 export const esc = (s: unknown): string =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function buildMunData(features: { properties: Props }[], lenses: Lens[]): MunData {
+export function buildLayerData(features: { properties: Props }[], lenses: Lens[], key: "c" | "h"): LayerData {
   const props = new Map<string, Props>();
-  for (const f of features) props.set(String(f.properties.c), f.properties);
+  for (const f of features) props.set(String(f.properties[key]), f.properties);
   const values = new Map<string, (number | null)[]>();
   const sorted = new Map<string, number[]>();
   for (const l of lenses) {

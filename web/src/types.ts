@@ -2,6 +2,8 @@ export type Lang = "es" | "en";
 export type View = "auto" | "hex" | "mun";
 export type Scale = "log" | "linear" | "diverging";
 export type Domain = [number, number];
+/** Map layers: big hexagons, municipalities, and the ~1 km2 city hexagons. */
+export type Kind = "hex" | "mun" | "city";
 
 export interface Lens {
   id: string;
@@ -13,8 +15,8 @@ export interface Lens {
   year: number;
   sources: string[];
   national: number | null;
-  domain: { hex: Domain; mun: Domain };
-  coverage: { hex: number; mun: number };
+  domain: Record<Kind, Domain>;
+  coverage: Record<Kind, number>;
   imputedSections: number;
 }
 
@@ -34,6 +36,7 @@ export interface Source {
 export interface Meta {
   generated: string;
   hex: { sizeKm: number; areaKm2: number; count: number; frames: Record<string, string> };
+  city: { sizeKm: number; areaKm2: number; count: number; minPop: number; parents: number };
   totals: { population: number; municipalities: number; sections: number; unmatchedPadronCodes: string[] };
   lenses: Lens[];
   sources: Source[];
@@ -63,7 +66,7 @@ export interface PlacesFile {
 export type Props = Record<string, string | number | null>;
 
 export interface Selection {
-  kind: "hex" | "mun";
-  /** municipality code or hexagon id */
+  kind: Kind;
+  /** municipality code, hexagon id or city hexagon id */
   key: string;
 }

@@ -22,6 +22,10 @@ function render(meta: Meta, lang: Lang): void {
     muns: formatInt(meta.totals.municipalities, lang),
     new: formatInt(meta.totals.municipalities - (change?.coverage.mun ?? meta.totals.municipalities), lang),
     merged: formatInt(meta.totals.unmatchedPadronCodes.length, lang),
+    parents: formatInt(meta.city.parents, lang),
+    cities: formatInt(meta.city.count, lang),
+    ckm: formatNumber(meta.city.sizeKm, 2, lang),
+    carea: formatNumber(meta.city.areaKm2, 0, lang),
     d: date,
   };
   const P = (k: AboutKey) => `<p>${fill(A(k), vars)}</p>`;
@@ -50,7 +54,7 @@ function render(meta: Meta, lang: Lang): void {
     <h1>${esc(A("title"))}</h1>
     <p class="lead">${esc(A("intro"))}</p>
     <h2>${esc(A("creditTitle"))}</h2><p>${A("credit")}</p>
-    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}
+    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}
     <h2>${esc(A("lensesTitle"))}</h2>
     <div class="table-wrap"><table class="data-table"><thead><tr>
       <th>${esc(A("colLens"))}</th><th class="num">${esc(A("colYear"))}</th><th class="num">${esc(A("colSpain"))}</th>

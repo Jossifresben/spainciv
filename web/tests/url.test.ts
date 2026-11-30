@@ -11,6 +11,7 @@ describe("URL state", () => {
   });
   it("accepts hexagon ids as places", () => {
     expect(readState("?place=P312_-5").place).toBe("P312_-5");
+    expect(readState("?place=Pc-41_-60").place).toBe("Pc-41_-60"); // city hexagon
     expect(readState("?place=<script>").place).toBeUndefined();
   });
   it("omits empty fields", () => {

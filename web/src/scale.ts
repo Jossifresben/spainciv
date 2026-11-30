@@ -51,6 +51,11 @@ export function fillColorExpression(lens: Lens, domain: Domain): unknown[] {
   return ["case", ["==", ["get", lens.id], null], NODATA, ["interpolate", ["linear"], input, ...pairs]];
 }
 
+/** Cross-fade two colour expressions over a zoom range (both stay data-driven). */
+export function zoomBlend(a: unknown[], b: unknown[], z0: number, z1: number): unknown[] {
+  return ["interpolate", ["linear"], ["zoom"], z0, a, z1, b];
+}
+
 /** Count of non-null values per bin across the (clamped) domain. */
 export function histogram(values: Iterable<number | null | undefined>, lens: Lens, domain: Domain, bins = 24): number[] {
   const counts = new Array<number>(bins).fill(0);

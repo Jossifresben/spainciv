@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { binRange, colorFor, fillColorExpression, histogram, NODATA, scaleT } from "../src/scale";
+import { binRange, colorFor, fillColorExpression, histogram, NODATA, scaleT, zoomBlend } from "../src/scale";
 import type { Lens } from "../src/types";
 
 const lens = (scale: Lens["scale"]): Lens => ({
   id: "v", group: "people", unit: "pct", scale, decimals: 1, level: "sec", year: 2024, sources: [],
-  national: 0, domain: { hex: [0, 1], mun: [0, 1] }, coverage: { hex: 1, mun: 1 }, imputedSections: 0,
+  national: 0, domain: { hex: [0, 1], mun: [0, 1], city: [0, 1] }, coverage: { hex: 1, mun: 1, city: 1 }, imputedSections: 0,
 });
 
 describe("scaleT", () => {
@@ -56,5 +56,13 @@ describe("histogram", () => {
     const [a, b] = binRange(1, 2, lens("log"), [1, 100]);
     expect(a).toBeCloseTo(10);
     expect(b).toBe(Infinity);
+  });
+});
+
+describe("zoomBlend", () => {
+  it("interpolates between two colour expressions over a zoom range", () => {
+    const a = fillColorExpression(lens("linear"), [0, 1]);
+    const b = fillColorExpression(lens("linear"), [0, 10]);
+    expect(zoomBlend(a, b, 9, 9.8)).toEqual(["interpolate", ["linear"], ["zoom"], 9, a, 9.8, b]);
   });
 });

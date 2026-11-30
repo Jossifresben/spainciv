@@ -37,13 +37,16 @@ def section_hex_shares(
     *,
     min_land_share: float = 0.15,
     min_pop: float = 50.0,
+    cells: gpd.GeoDataFrame | None = None,
 ) -> tuple[pd.DataFrame, gpd.GeoDataFrame]:
     """Return (pieces[sec, hex, share, km2], hexes[hex, frame, land_km2, geometry]).
 
-    `sections` must be in the frame's projected CRS with a 'sec' column.
+    `sections` must be in the frame's projected CRS with a 'sec' column. `cells`
+    replaces the full hex grid with given cells (e.g. hexagons clipped to a city
+    region); the land-share rule and the land cap then use each cell's own area.
     """
-    hexes = candidate_hexes(sections.total_bounds, frame, R)
-    hex_area = 3 * np.sqrt(3) / 2 * (R / 1000.0) ** 2
+    hexes = candidate_hexes(sections.total_bounds, frame, R) if cells is None else cells.reset_index(drop=True)
+    cell_area = pd.Series(hexes.geometry.area.values / 1e6, index=hexes.hex.values)
     i_sec, i_hex = hexes.sindex.query(sections.geometry.values, predicate="intersects")
     km2 = shapely.area(shapely.intersection(sections.geometry.values[i_sec], hexes.geometry.values[i_hex])) / 1e6
     pieces = pd.DataFrame({"sec": sections["sec"].values[i_sec], "hex": hexes["hex"].values[i_hex], "km2": km2})
@@ -53,7 +56,7 @@ def section_hex_shares(
     land = pieces.groupby("hex").km2.sum()
     pop = pieces.sec.map(sec_pop).fillna(0.0).clip(lower=0.0)
     hex_pop = (pop * pieces.share).groupby(pieces.hex).sum()
-    keep = set(land.index[(land / hex_area >= min_land_share) | (hex_pop.reindex(land.index) >= min_pop)])
+    keep = set(land.index[(land / cell_area.reindex(land.index) >= min_land_share) | (hex_pop.reindex(land.index) >= min_pop)])
 
     has_kept = pieces.hex.isin(keep).groupby(pieces.sec).any()
     orphans = has_kept.index[~has_kept]
@@ -65,7 +68,7 @@ def section_hex_shares(
     pieces["share"] = pieces.km2 / pieces.groupby("sec").km2.transform("sum")
     out = hexes[hexes.hex.isin(keep)].copy()
     # light simplification can make neighbouring sections overlap by a hair; land never exceeds the hex
-    out["land_km2"] = out.hex.map(land).clip(upper=hex_area)
+    out["land_km2"] = np.minimum(out.hex.map(land), out.hex.map(cell_area))
     return pieces[["sec", "hex", "share", "km2"]].reset_index(drop=True), out.reset_index(drop=True)
 
 

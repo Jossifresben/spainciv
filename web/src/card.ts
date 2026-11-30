@@ -3,7 +3,7 @@ import { formatInt, formatNumber, formatValue } from "./format";
 import { t } from "./i18n";
 import { groupLenses, profileRows } from "./profile";
 import { colorFor } from "./scale";
-import type { Lang, Lens, Props, Selection } from "./types";
+import type { Kind, Lang, Lens, Props, Selection } from "./types";
 
 export interface CardHandlers {
   onLens: (id: string) => void;
@@ -13,7 +13,7 @@ export interface CardHandlers {
 
 /** What the panel shows for the current selection; null props = data not loaded yet. */
 export interface Subject {
-  kind: "hex" | "mun";
+  kind: Kind;
   props: Props | null;
   name: string;
   kicker: string;
@@ -22,14 +22,17 @@ export interface Subject {
 /** Resolve the selection (or Spain, when sel is null) to the props and names the panel needs. */
 export function subjectOf(ctx: Ctx, sel: Selection | null, lang: Lang): Subject | null {
   if (!sel) return null;
-  if (sel.kind === "hex") {
-    const props = ctx.hexByKey.get(sel.key) ?? null;
+  if (sel.kind !== "mun") {
+    const city = sel.kind === "city";
+    const props = (city ? ctx.cities?.props.get(sel.key) : ctx.hexByKey.get(sel.key)) ?? null;
     const first = String(props?.m || "").split(",")[0]?.split(":")[0];
     return {
-      kind: "hex",
+      kind: sel.kind,
       props,
       name: ctx.placeByCode.get(first)?.name ?? "—",
-      kicker: t("card.hexTitle", lang, { km: formatNumber(ctx.meta.hex.areaKm2, 0, lang) }),
+      kicker: city
+        ? t("card.cityTitle", lang, { km: formatNumber(ctx.meta.city.areaKm2, 0, lang) })
+        : t("card.hexTitle", lang, { km: formatNumber(ctx.meta.hex.areaKm2, 0, lang) }),
     };
   }
   const place = ctx.placeByCode.get(sel.key);
@@ -37,7 +40,7 @@ export function subjectOf(ctx: Ctx, sel: Selection | null, lang: Lang): Subject 
   return { kind: "mun", props, name: props ? String(props.n) : (place?.name ?? sel.key), kicker: place ? placeLine(ctx, place.prov) : "" };
 }
 
-function hero(v: number | null, lens: Lens, kind: "hex" | "mun", lang: Lang): string {
+function hero(v: number | null, lens: Lens, kind: Kind, lang: Lang): string {
   return `<div class="card-hero">
       <span class="swatch ${v === null ? "nodata" : ""}" style="background:${colorFor(v, lens, lens.domain[kind])}"></span>
       <div><div class="hero-value">${esc(formatValue(v, lens, lang))}</div>
@@ -72,7 +75,7 @@ export function renderHeadline(el: HTMLElement, ctx: Ctx, sel: Selection | null,
     compare += ` · ${esc(t("card.rank", lang, { r: formatInt(rankOf(v, sorted), lang), n: formatInt(sorted.length, lang) }))}`;
   }
   let extra = "";
-  if (s.kind === "hex") {
+  if (s.kind !== "mun") {
     const parts = String(p.m || "").split(",").filter(Boolean).map((x) => x.split(":"));
     extra = `<p class="card-meta">${esc(t("card.land", lang))}: ${esc(formatNumber(Number(p.land), 0, lang))} km²</p>
       ${parts.length ? `<div class="covers"><span>${esc(t("card.hexCovers", lang))}:</span> ${parts
@@ -125,7 +128,7 @@ export function renderProfile(el: HTMLElement, ctx: Ctx, sel: Selection | null, 
         <td class="num">${esc(formatValue(r.value, l, lang))}</td>${strip}</tr>`;
     }).join("")}</tbody></table>`).join("");
   el.innerHTML = `<h3>${esc(t("profile.title", lang))}</h3>${key}${groups}
-    ${s?.kind === "hex" ? `<p class="card-note">${esc(t("card.hexNote", lang))}</p>` : ""}
+    ${s && s.kind !== "mun" ? `<p class="card-note">${esc(t("card.hexNote", lang))}</p>` : ""}
     ${sourceLine(ctx, lens, lang)}`;
   el.querySelectorAll<HTMLElement>("tr[data-lens]").forEach((tr) => {
     const go = () => h.onLens(tr.dataset.lens!);

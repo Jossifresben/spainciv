@@ -2,7 +2,7 @@ import { esc } from "./context";
 import { formatInt, formatValue } from "./format";
 import { t } from "./i18n";
 import { binRange, colorFor, histogram, scaleT } from "./scale";
-import type { Lang, Lens } from "./types";
+import type { Kind, Lang, Lens } from "./types";
 
 const W = 320;
 const H = 44;
@@ -12,7 +12,7 @@ const BINS = 24;
 export interface LegendArgs {
   el: HTMLElement;
   lens: Lens;
-  kind: "hex" | "mun";
+  kind: Kind;
   values: (number | null)[];
   lang: Lang;
   /** the selected place, marked on the histogram */
@@ -65,7 +65,7 @@ export function renderLegend({ el, lens, kind, values, lang, place, onHover }: L
       <text x="0" y="${H + 28}" class="tick">≤ ${esc(formatValue(domain[0], lens, lang))}</text>
       <text x="${W}" y="${H + 28}" text-anchor="end" class="tick">≥ ${esc(formatValue(domain[1], lens, lang))}</text>
     </svg>
-    <div class="legend-caption" aria-live="polite">${esc(`${t(kind === "hex" ? "legend.hex" : "legend.mun", lang, { n: formatInt(n, lang) })} · ${t("legend.hint", lang)}`)}</div>`;
+    <div class="legend-caption" aria-live="polite">${esc(`${t(`legend.${kind}`, lang, { n: formatInt(n, lang) })} · ${t("legend.hint", lang)}`)}</div>`;
 
   const caption = el.querySelector<HTMLElement>(".legend-caption")!;
   const idle = caption.textContent ?? "";

@@ -20,7 +20,7 @@ The project is still for learning and showcase. A visitor should be able to expl
 - A place's headline value is visible without scrolling as soon as it is selected, on a laptop (≥ 700 px tall) and on a phone.
 - The lens selector scales to about 20 lenses without growing the panel.
 - The legend sits on the map and marks both Spain and the selected place.
-- Each step ships as its own local commit that Hermes can check at localhost before the next.
+- Each step ships as its own local commit that Jossi can check at localhost before the next.
 
 ## Non-goals and anti-goals
 
@@ -85,6 +85,30 @@ The project is still for learning and showcase. A visitor should be able to expl
 - `legend.ts` gains the header and the place marker.
 - `panel.ts` swaps the button picker for the selector.
 - `main.ts` wiring. No new dependencies.
+
+## Step 1b: city hexagons (approved 2026-11-30, built before relief)
+
+**Why:** a big city is one flat block at municipality level. Madrid is one polygon of 604 km² holding 3.4 M people. Census sections are small enough in cities to fill much smaller hexagons with real data.
+
+**Which hexagons are split.** A rule, not a hand-picked list: every big hexagon with **≥ 100,000 residents**. On the 2025 data that is 83 hexagons, about 60 cities and 47% of the population.
+
+**Grid.**
+- Small hexagons are 1/10 of the big ones: circumradius 625 m, 1.25 km corner to corner, about 1.01 km².
+- They use the same equal-area frames and lattice construction, so their edges are bit-identical too.
+- They are clipped to the **union** of the split big hexagons. Inside a city the honeycomb is seamless, and only the outer edge of the city region has partial cells.
+- Ids: `{frame}c{q}_{r}`.
+
+**Allocation.**
+- Mixed pieces: section shares in non-split big hexagons stay as they are.
+- A section's share inside the split region (the sum of its shares in the split hexagons) is spread over the small cells in proportion to land. The same keep rule applies: land ≥ 15% of the cell or ≥ 50 people, and every section keeps its largest cell.
+- Totals are therefore conserved: the small cells of a region add up to its big hexagons.
+- Municipal-level lenses (density, change) are spread with municipal weights computed over the mixed pieces, so a municipality's weight still sums to 1 across all its units.
+
+**Display.**
+- Small cells load lazily (`cities.geojson`) and fade in between zoom 9.0 and 9.8, in Auto and Hexagons views (not in Municipalities view), on top of the municipalities or big hexagons.
+- They have their own colour domain (2nd–98th percentile of small cells): at municipal scale, city densities would all clamp to the darkest blue.
+- To keep one colour scale on screen, the other fills switch to the city domain across the same zoom range (a zoom-interpolated colour). The legend shows the small cells' histogram.
+- Selecting a small cell shows "Hexagon of 1 km²", its main municipality and its profile. Its id goes in the URL like any place.
 
 ## Step 2: relief
 
