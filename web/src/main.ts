@@ -139,9 +139,17 @@ async function boot(): Promise<void> {
     syncUrl();
   }
 
+  /** Load the finer layers this zoom and view need: districts (borders and names show in every view), city hexagons. */
+  function loadFiner(): void {
+    const z = atlas.map.getZoom();
+    if (z >= 8.3) void ensureDistricts();
+    if (z >= 9.5 && state.view !== "mun") void ensureCities();
+  }
+
   function setView(v: View): void {
     state.view = v;
     if (v !== "hex") void ensureMuns();
+    loadFiner(); // switching view without moving the map must still bring in its layers
     atlas.setView(v);
     renderViewSeg($("view-seg"), state.view, state.lang, setView);
     drawLegend();
@@ -254,11 +262,6 @@ async function boot(): Promise<void> {
   atlas.setView(state.view);
   void inset.setLens(lens());
   const fly = !sharedView;
-  const loadFiner = () => {
-    const z = atlas.map.getZoom();
-    if (z >= 8.3 && state.view !== "hex") void ensureDistricts();
-    if (z >= 9.5 && state.view !== "mun") void ensureCities();
-  };
   atlas.map.on("moveend", loadFiner);
   loadFiner();
   if (url.place && /^\d{7}$/.test(url.place)) {

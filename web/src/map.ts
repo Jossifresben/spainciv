@@ -431,8 +431,9 @@ export class AtlasMap {
     set("city-fill", "fill-opacity", this.opacity("city", FILL, true));
     set("city-nodata", "fill-opacity", this.opacity("city", FILL, false));
     set("city-gap", "line-opacity", this.opacity("city", 1, false));
-    // District borders and names show wherever districts are relevant, even for a lens they have no data for.
-    const showDis = this.districtsLoaded && this.view !== "hex";
+    // District borders and names help you find your way in every view (Hexagons included) and for every lens,
+    // even where districts are not drawn as fills.
+    const showDis = this.districtsLoaded;
     const ramp = (peak: number): ExpressionSpecification | number =>
       showDis ? (["interpolate", ["linear"], ["zoom"], ZD0, 0, ZD1, peak] as ExpressionSpecification) : 0;
     set("dis-border", "line-opacity", ramp(BORDER_OPACITY));
