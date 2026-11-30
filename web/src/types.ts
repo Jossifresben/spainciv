@@ -1,0 +1,69 @@
+export type Lang = "es" | "en";
+export type View = "auto" | "hex" | "mun";
+export type Scale = "log" | "linear" | "diverging";
+export type Domain = [number, number];
+
+export interface Lens {
+  id: string;
+  group: "people" | "economy" | "households";
+  unit: string;
+  scale: Scale;
+  decimals: number;
+  level: "sec" | "mun";
+  year: number;
+  sources: string[];
+  national: number | null;
+  domain: { hex: Domain; mun: Domain };
+  coverage: { hex: number; mun: number };
+  imputedSections: number;
+}
+
+export interface Source {
+  id: string;
+  url: string;
+  page: string;
+  retrieved: string;
+  bytes: number;
+  sha256: string;
+  license: string;
+  publisher: string;
+  title_es: string;
+  title_en: string;
+}
+
+export interface Meta {
+  generated: string;
+  hex: { sizeKm: number; areaKm2: number; count: number; frames: Record<string, string> };
+  totals: { population: number; municipalities: number; sections: number; unmatchedPadronCodes: string[] };
+  lenses: Lens[];
+  sources: Source[];
+}
+
+/** [code, name, province, lon, lat, minx, miny, maxx, maxy, population 2025] */
+export type PlaceRow = [string, string, string, number, number, number, number, number, number, number | null];
+
+export interface Place {
+  code: string;
+  name: string;
+  prov: string;
+  lon: number;
+  lat: number;
+  bbox: [number, number, number, number];
+  pop: number | null;
+  keys: string[];
+}
+
+export interface PlacesFile {
+  provinces: Record<string, string>;
+  provinceCa: Record<string, string>;
+  communities: Record<string, string>;
+  places: PlaceRow[];
+}
+
+export type Props = Record<string, string | number | null>;
+
+export interface Selection {
+  kind: "hex" | "mun";
+  /** municipality code or hexagon id */
+  key: string;
+}

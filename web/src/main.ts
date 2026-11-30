@@ -1,0 +1,212 @@
+import "./styles.css";
+import { renderCard } from "./card";
+import { buildMunData, esc, type Ctx } from "./context";
+import { formatValue } from "./format";
+import { detectLang, t, type Key } from "./i18n";
+import { CanaryInset } from "./inset";
+import { renderLegend } from "./legend";
+import { AtlasMap, CANARIAS, PENINSULA } from "./map";
+import { renderLensInfo, renderLensPicker, renderRanking, renderViewSeg, setupSearch } from "./panel";
+import { makePlaces } from "./search";
+import type { Lang, Meta, PlacesFile, Props, Selection, View } from "./types";
+import { readState, writeState } from "./url";
+
+type FC = { type: "FeatureCollection"; features: { id: number; properties: Props; geometry: { coordinates: number[][][] } }[] };
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+async function getJSON<T>(path: string): Promise<T> {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  return (await r.json()) as T;
+}
+
+const isMobile = () => matchMedia("(max-width: 760px)").matches;
+const padding = () =>
+  isMobile()
+    ? { top: 70, bottom: Math.round(innerHeight * 0.44) + 8, left: 12, right: 12 }
+    : { top: 48, bottom: 48, left: 424, right: 48 };
+
+async function boot(): Promise<void> {
+  const url = readState(location.search);
+  const sharedView = location.hash.length > 1; // MapLibre writes its own hash on load, so read it first
+  const state: { lang: Lang; lens: string; view: View; sel: Selection | null } = {
+    lang: url.lang ?? detectLang(navigator.languages ?? [navigator.language], localStorage.getItem("lang")),
+    lens: url.lens ?? "density",
+    view: url.view ?? "auto",
+    sel: null,
+  };
+  const [meta, hexes, boundaries, placesFile] = await Promise.all([
+    getJSON<Meta>("data/meta.json"),
+    getJSON<FC>("data/hexes.geojson"),
+    getJSON<FC>("data/boundaries.geojson"),
+    getJSON<PlacesFile>("data/places.json"),
+  ]);
+  if (!meta.lenses.some((l) => l.id === state.lens)) state.lens = "density";
+  const places = makePlaces(placesFile.places);
+  const ctx: Ctx = {
+    meta,
+    lenses: new Map(meta.lenses.map((l) => [l.id, l])),
+    places,
+    placeByCode: new Map(places.map((p) => [p.code, p])),
+    placesFile,
+    hexByKey: new Map(hexes.features.map((f) => [String(f.properties.h), f.properties])),
+    hexValues: new Map(meta.lenses.map((l) => [l.id, hexes.features.map((f) => f.properties[l.id] as number | null)])),
+    muns: null,
+  };
+  const lens = () => ctx.lenses.get(state.lens)!;
+
+  const atlas = new AtlasMap({
+    container: $("map"),
+    hexes: hexes as never,
+    boundaries: boundaries as never,
+    lang: state.lang,
+    padding,
+    onSelect: (sel) => select(sel, false),
+    onHover: tooltip,
+    onActiveChange: () => drawLegend(),
+  });
+  const inset = new CanaryInset($("inset-map"), hexes as never, () => atlas.goTo(CANARIAS));
+  if (import.meta.env.DEV) Object.assign(window, { __hexpana: { atlas, inset, ctx, state } });
+
+  // --- rendering -----------------------------------------------------------------
+  function drawChrome(): void {
+    document.documentElement.lang = state.lang;
+    document.title = `${t("app.title", state.lang)} · ${t("app.tagline", state.lang)}`;
+    document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n as Key, state.lang)));
+    const search = $<HTMLInputElement>("search");
+    search.placeholder = t("search.placeholder", state.lang);
+    search.setAttribute("aria-label", t("search.label", state.lang));
+    const lb = $("lang-btn");
+    lb.textContent = t("lang.switch", state.lang);
+    lb.setAttribute("aria-label", t("lang.switchLabel", state.lang));
+    $<HTMLAnchorElement>("about-link").href = `about.html?lang=${state.lang}`;
+  }
+
+  function drawLegend(): void {
+    const kind = atlas.active();
+    const values = kind === "mun" && ctx.muns ? ctx.muns.values.get(state.lens)! : ctx.hexValues.get(state.lens)!;
+    renderLegend({ el: $("legend"), lens: lens(), kind, values, lang: state.lang, onHover: (r) => atlas.highlight(r) });
+  }
+
+  function drawCard(): void {
+    renderCard($("card"), ctx, state.sel, lens(), state.lang, {
+      onLens: setLens,
+      onPlace: (code) => select({ kind: "mun", key: code }, true),
+      onClose: () => select(null, false),
+    });
+  }
+
+  function drawPanel(): void {
+    renderLensPicker($("lenses"), ctx, state.lens, state.lang, setLens);
+    renderLensInfo($("lens-info"), lens(), state.lang);
+    renderViewSeg($("view-seg"), state.view, state.lang, setView);
+    renderRanking($("ranking"), ctx, lens(), state.lang, (code) => select({ kind: "mun", key: code }, true));
+    drawLegend();
+    drawCard();
+  }
+
+  function syncUrl(): void {
+    const q = writeState({ lang: state.lang, lens: state.lens, place: state.sel?.key, view: state.view === "auto" ? undefined : state.view });
+    history.replaceState(history.state, "", `${q ? "?" + q : location.pathname}${location.hash}`);
+  }
+
+  // --- actions -------------------------------------------------------------------
+  function setLens(id: string): void {
+    state.lens = id;
+    atlas.setLens(lens());
+    void inset.setLens(lens());
+    drawPanel();
+    syncUrl();
+  }
+
+  function setView(v: View): void {
+    state.view = v;
+    if (v !== "hex") void ensureMuns();
+    atlas.setView(v);
+    renderViewSeg($("view-seg"), state.view, state.lang, setView);
+    drawLegend();
+    syncUrl();
+  }
+
+  function setLang(l: Lang): void {
+    state.lang = l;
+    localStorage.setItem("lang", l);
+    atlas.setLang(l);
+    drawChrome();
+    drawPanel();
+    syncUrl();
+  }
+
+  function select(sel: Selection | null, fly: boolean): void {
+    state.sel = sel;
+    atlas.select(sel);
+    if (sel?.kind === "mun") {
+      void ensureMuns().then(drawCard);
+      const p = ctx.placeByCode.get(sel.key);
+      if (fly && p) atlas.fitBbox(p.bbox);
+    } else if (sel?.kind === "hex" && fly) {
+      const f = hexes.features.find((x) => x.properties.h === sel.key);
+      if (f) {
+        const xs = f.geometry.coordinates[0].map((c) => c[0]);
+        const ys = f.geometry.coordinates[0].map((c) => c[1]);
+        atlas.fitBbox([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 8);
+      }
+    }
+    drawCard();
+    if (sel && isMobile()) $("panel").classList.add("expanded");
+    syncUrl();
+  }
+
+  let munsPromise: Promise<void> | null = null;
+  function ensureMuns(): Promise<void> {
+    munsPromise ??= getJSON<FC>("data/municipalities.geojson").then((fc) => {
+      ctx.muns = buildMunData(fc.features, meta.lenses);
+      atlas.setMunicipalities(fc as never);
+      renderRanking($("ranking"), ctx, lens(), state.lang, (code) => select({ kind: "mun", key: code }, true));
+      drawLegend();
+      drawCard();
+    });
+    return munsPromise;
+  }
+
+  function tooltip(props: Props | null, kind: "hex" | "mun", point: { x: number; y: number }): void {
+    const tip = $("tooltip");
+    if (!props || isMobile()) { tip.hidden = true; return; }
+    const first = String(props.m || "").split(",")[0]?.split(":")[0];
+    const name = kind === "mun" ? String(props.n) : (ctx.placeByCode.get(first)?.name ?? "—");
+    tip.innerHTML = `<strong>${esc(name)}</strong>${kind === "hex" ? ` <span class="muted">⬡</span>` : ""}<br>${esc(formatValue(props[state.lens] as number | null, lens(), state.lang))}`;
+    tip.hidden = false;
+    const box = $("map").getBoundingClientRect();
+    tip.style.left = `${Math.min(point.x + 14, box.width - tip.offsetWidth - 8)}px`;
+    tip.style.top = `${Math.min(point.y + 14, box.height - tip.offsetHeight - 8)}px`;
+  }
+
+  // --- wiring --------------------------------------------------------------------
+  $("lang-btn").addEventListener("click", () => setLang(state.lang === "es" ? "en" : "es"));
+  $("nav-peninsula").addEventListener("click", () => atlas.goTo(PENINSULA));
+  $("nav-canarias").addEventListener("click", () => atlas.goTo(CANARIAS));
+  $("sheet-handle").addEventListener("click", () => $("panel").classList.toggle("expanded"));
+  setupSearch($<HTMLInputElement>("search"), $<HTMLUListElement>("search-results"), ctx, () => state.lang, (code) =>
+    select({ kind: "mun", key: code }, true),
+  );
+
+  drawChrome();
+  drawPanel();
+  await atlas.ready;
+  atlas.setLang(state.lang);
+  atlas.setLens(lens());
+  atlas.setView(state.view);
+  void inset.setLens(lens());
+  const fly = !sharedView;
+  if (url.place && /^\d{5}$/.test(url.place)) select({ kind: "mun", key: url.place }, fly);
+  else if (url.place && ctx.hexByKey.has(url.place)) select({ kind: "hex", key: url.place }, fly);
+  if (state.view !== "hex") setTimeout(() => void ensureMuns(), 1200);
+  document.body.classList.add("ready");
+}
+
+boot().catch((err: unknown) => {
+  console.error(err);
+  const el = document.getElementById("card");
+  if (el) el.innerHTML = `<p class="card-empty">⚠️ ${esc(err instanceof Error ? err.message : String(err))}</p>`;
+});

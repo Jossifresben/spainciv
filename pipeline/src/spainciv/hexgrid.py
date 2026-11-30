@@ -1,8 +1,10 @@
 """Pointy-top hexagon grid in axial coordinates on an equal-area projection.
 
-Two frames: 'P' (peninsula, Balearics, Ceuta, Melilla) in ETRS89-LAEA
-(EPSG:3035) and 'C' (Canary Islands) in a LAEA centred on the islands, so
-their hexes keep their shape. Both use the same hex size.
+Two frames, both Lambert azimuthal equal-area on the GRS80 ellipsoid (ETRS89):
+'P' (peninsula, Balearics, Ceuta, Melilla) centred on Spain, and 'C' (Canary
+Islands) centred on the islands. EPSG:3035 is centred on 52N 10E; that far
+from Spain its hexagons come out visibly rotated and sheared, so each frame
+gets its own centre. Areas are exact in every LAEA; only shape changes.
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ class Frame:
 
 
 FRAMES: dict[str, Frame] = {
-    "P": Frame("P", "EPSG:3035"),
+    "P": Frame("P", "+proj=laea +lat_0=40 +lon_0=-3.5 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs"),
     "C": Frame("C", "+proj=laea +lat_0=28.3 +lon_0=-15.6 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs"),
 }
 

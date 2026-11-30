@@ -110,7 +110,7 @@ def main() -> None:
     write_hexes(hexes, hex_vals, hex_pop, top, dec)
     muns = write_municipalities(layers["mun"], sections, padron, mun_vals, dec)
     write_boundaries(layers)
-    write_places(muns, sections)
+    write_places(muns, sections, padron["2025"])
     write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, len(sections))
     log(f"wrote {OUT}")
 
@@ -151,10 +151,12 @@ def write_boundaries(layers) -> None:
     write_json(feature_collection(feats), OUT / "boundaries.geojson")
 
 
-def write_places(muns: gpd.GeoDataFrame, sections) -> None:
+def write_places(muns: gpd.GeoDataFrame, sections, pop2025: pd.Series) -> None:
+    """[code, name, prov, lon, lat, minx, miny, maxx, maxy, pop2025] per municipality."""
     pts = muns.geometry.representative_point()
     places = [
-        [r.CUMUN, r.name, r.CPRO, round(p.x, 4), round(p.y, 4), *[round(float(b), 4) for b in r.geometry.bounds]]
+        [r.CUMUN, r.name, r.CPRO, round(p.x, 4), round(p.y, 4), *[round(float(b), 4) for b in r.geometry.bounds],
+         clean(pop2025.get(r.CUMUN))]
         for r, p in zip(muns.itertuples(), pts)
     ]
     prov = sections.groupby("prov").agg(nprov=("nprov", "first"), ca=("ca", "first"))

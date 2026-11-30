@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: hexpana
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    headers:
+      - path: /data/*
+        name: Cache-Control
+        value: public, max-age=3600

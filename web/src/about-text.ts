@@ -1,0 +1,107 @@
+/** About page copy. Markup is our own (trusted); {placeholders} are filled with computed numbers. */
+const es = {
+  title: "Acerca de Hexpaña",
+  intro:
+    "Hexpaña es un mapa interactivo para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y cómo son sus hogares. Cada cifra procede de una fuente oficial registrada y la calcula código reproducible.",
+  creditTitle: "De dónde viene la idea",
+  credit:
+    'La idea de dibujar un país como un mosaico de hexágonos hecho solo con datos públicos es de <a href="https://karpathy.ai/usaciv/">usaciv</a>, de Andrej Karpathy, que lo hizo con Estados Unidos. Hexpaña es un diseño y una implementación independientes: no usa código, gráficos ni datos de usaciv, y su aspecto, sus indicadores y su método están pensados para España.',
+  howTitle: "Cómo funciona",
+  how1:
+    "<strong>Fuentes.</strong> Todo procede del INE: el Padrón municipal (población de 2015 y 2025), el Atlas de Distribución de Renta de los Hogares (renta, desigualdad y demografía de 2024, hasta el nivel de sección censal) y la cartografía de las {sections} secciones censales a 1 de enero de 2025. Cada descarga se registra con su dirección, fecha, tamaño y huella SHA-256.",
+  how2:
+    "<strong>Hexágonos de igual superficie.</strong> España se divide en {hexes} hexágonos de {km} km de vértice a vértice ({area} km² cada uno), trazados en una proyección de áreas iguales (Lambert azimutal sobre ETRS89, centrada en España). Canarias tiene su propia proyección para que sus hexágonos no se deformen. Al contrario que los municipios, todos los hexágonos pesan lo mismo en el mapa: un término enorme y casi vacío no domina la imagen.",
+  how3:
+    "<strong>Del dato al hexágono.</strong> Cada sección censal se cruza con los hexágonos y se reparte según la superficie que cae en cada uno. Los indicadores que existen por sección (edad, renta, hogares…) se calculan desde las secciones, así que se ven los contrastes dentro de una gran ciudad. La población del Padrón, que solo existe por municipio, se reparte según dónde vive la gente dentro del municipio (la población de sus secciones), no de forma uniforme.",
+  how4:
+    "<strong>Cuentas correctas.</strong> Cada indicador es el cociente de dos cantidades que se pueden sumar (personas, hogares, euros). El valor de un hexágono es la suma de numeradores entre la suma de denominadores, nunca una media de medias. La población se conserva: la suma de todos los hexágonos es la población de España.",
+  how5:
+    "<strong>Al acercarse, municipios.</strong> Con poco zoom se ven hexágonos; al acercarse, el mapa pasa a los {muns} municipios, con sus cifras oficiales exactas. La escala de color va del percentil 2 al 98 de los lugares mostrados, y la leyenda es un histograma: al pasar el cursor por una barra se resaltan esos lugares.",
+  lensesTitle: "Indicadores",
+  colLens: "Indicador",
+  colYear: "Año",
+  colSpain: "España",
+  colCoverage: "Municipios con dato",
+  colImputed: "Secciones imputadas",
+  colSource: "Fuente",
+  sourcesTitle: "Fuentes y procedencia",
+  sourcesIntro: "Los archivos exactos con los que se construyó esta versión. La huella SHA-256 permite comprobar que son los mismos.",
+  colTitle: "Conjunto de datos",
+  colRetrieved: "Descargado",
+  colSize: "Tamaño",
+  colSha: "SHA-256",
+  colLicense: "Licencia",
+  ineLicense: "Reutilización permitida citando «Fuente: INE» (aviso legal del INE)",
+  limitsTitle: "Limitaciones",
+  limit1:
+    "El valor de un hexágono es un reparto calculado, no una medición: supone que, dentro de cada sección censal, la población se distribuye por igual.",
+  limit2:
+    "El índice de Gini no se puede sumar: en los hexágonos se muestra la media de sus secciones ponderada por población, no la desigualdad real del hexágono.",
+  limit3:
+    "El INE no publica algunos datos de secciones o municipios muy pequeños. Cuando falta el dato de una sección se usa el de su municipio (la tabla de indicadores dice cuántas veces); si también falta, el lugar aparece rayado como «sin datos», nunca como cero.",
+  limit4:
+    "Los años no coinciden: la población es de 2025; la renta y la demografía, de 2024. {new} municipios creados después de 2015 no tienen cambio de población, y {merged} códigos antiguos del Padrón corresponden a municipios fusionados, sin población actual.",
+  limit5: "La población extranjera mide la nacionalidad, no el lugar de nacimiento.",
+  techTitle: "Tecnología",
+  tech:
+    "Datos procesados con Python (geopandas, shapely, pyproj) y mapshaper; mapa con MapLibre GL y teselas de OpenFreeMap (© OpenMapTiles, © colaboradores de OpenStreetMap). Es un sitio estático: sin servidor propio ni base de datos.",
+  licenseTitle: "Licencia",
+  license: "Código bajo licencia MIT. Datos: © INE, reutilización permitida citando la fuente («Fuente: INE»).",
+  back: "← Volver al mapa",
+  generated: "Datos generados el {d}.",
+};
+
+const en: typeof es = {
+  title: "About Hexpaña",
+  intro:
+    "Hexpaña is an interactive map for exploring Spain through public data: who lives where, how old they are, what they earn and what their households look like. Every figure comes from a recorded official source and is computed by reproducible code.",
+  creditTitle: "Where the idea comes from",
+  credit:
+    'The idea of drawing a country as a mosaic of hexagons built only from public data comes from Andrej Karpathy\'s <a href="https://karpathy.ai/usaciv/">usaciv</a>, which did it for the United States. Hexpaña is an independent design and implementation: it uses no code, graphics or data from usaciv, and its look, indicators and method are designed for Spain.',
+  howTitle: "How it works",
+  how1:
+    "<strong>Sources.</strong> Everything comes from INE, Spain's statistics office: the municipal register (population in 2015 and 2025), the Household Income Distribution Atlas (2024 income, inequality and demographics, down to census sections) and the boundaries of the {sections} census sections on 1 January 2025. Each download is recorded with its address, date, size and SHA-256 fingerprint.",
+  how2:
+    "<strong>Equal-area hexagons.</strong> Spain is divided into {hexes} hexagons, {km} km corner to corner ({area} km² each), drawn on an equal-area projection (Lambert azimuthal on ETRS89, centred on Spain). The Canary Islands get their own projection so their hexagons keep their shape. Unlike municipalities, every hexagon weighs the same on the map, so a huge, nearly empty municipality doesn't dominate the picture.",
+  how3:
+    "<strong>From data to hexagon.</strong> Each census section is intersected with the hexagons and split by the area that falls in each one. Indicators that exist per section (age, income, households…) are computed from the sections, so you can see the contrasts inside a big city. Register population, which only exists per municipality, is spread according to where people live within the municipality (its sections' population), not evenly.",
+  how4:
+    "<strong>Sums done right.</strong> Every indicator is a ratio of two quantities that can be added up (people, households, euros). A hexagon's value is the sum of numerators over the sum of denominators, never an average of averages. Population is conserved: all the hexagons add up to Spain's population.",
+  how5:
+    "<strong>Zoom in for municipalities.</strong> Zoomed out you see hexagons; zoom in and the map switches to the {muns} municipalities with their exact official figures. The colour scale spans the 2nd to 98th percentile of the places shown, and the legend is a histogram: hover a bar to highlight those places.",
+  lensesTitle: "Indicators",
+  colLens: "Indicator",
+  colYear: "Year",
+  colSpain: "Spain",
+  colCoverage: "Municipalities with data",
+  colImputed: "Imputed sections",
+  colSource: "Source",
+  sourcesTitle: "Sources and provenance",
+  sourcesIntro: "The exact files this version was built from. The SHA-256 fingerprint lets you check they are the same.",
+  colTitle: "Dataset",
+  colRetrieved: "Retrieved",
+  colSize: "Size",
+  colSha: "SHA-256",
+  colLicense: "Licence",
+  ineLicense: "Reuse permitted with attribution, \"Fuente: INE\" (INE legal notice)",
+  limitsTitle: "Limitations",
+  limit1:
+    "A hexagon's value is a computed allocation, not a measurement: it assumes people are spread evenly within each census section.",
+  limit2:
+    "The Gini index can't be added up: for hexagons it shows the population-weighted mean of their sections, not the hexagon's true inequality.",
+  limit3:
+    "INE withholds some figures for very small sections or municipalities. When a section's value is missing, its municipality's is used (the indicator table says how often); when that is missing too, the place is hatched as \"no data\", never shown as zero.",
+  limit4:
+    "Years differ: population is from 2025; income and demographics from 2024. {new} municipalities created after 2015 have no population change, and {merged} old register codes belong to merged municipalities with no current population.",
+  limit5: "Foreign nationals measures nationality, not place of birth.",
+  techTitle: "Technology",
+  tech:
+    "Data processed with Python (geopandas, shapely, pyproj) and mapshaper; map drawn with MapLibre GL on OpenFreeMap tiles (© OpenMapTiles, © OpenStreetMap contributors). It is a static site: no server of its own, no database.",
+  licenseTitle: "Licence",
+  license: "Code under the MIT licence. Data: © INE, reuse permitted with attribution (\"Fuente: INE\").",
+  back: "← Back to the map",
+  generated: "Data built on {d}.",
+};
+
+export const ABOUT = { es, en };
+export type AboutKey = keyof typeof es;

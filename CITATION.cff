@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use Hexpaña or its data pipeline, please cite it as below."
+title: "Hexpaña: Spain as an equal-area hex map built from public data"
+type: software
+authors:
+  - family-names: "Fresco Benaim"
+    given-names: "Jose"
+    orcid: "https://orcid.org/0009-0000-2026-0836"
+version: "0.1.0"
+date-released: "2026-11-30"
+license: MIT
+keywords: [Spain, INE, census sections, hexagonal map, equal-area, income atlas, open data]

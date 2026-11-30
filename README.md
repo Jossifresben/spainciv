@@ -1,0 +1,104 @@
+# Hexpaña
+
+**Spain, municipality by municipality, from public data.**
+*España, municipio a municipio, con datos públicos.*
+
+Hexpaña is an interactive, bilingual (ES/EN) map for exploring Spain: who lives where, how old they are, what they earn, how unequal it is, and what households look like. Zoomed out, the country is a mosaic of equal-area hexagons. Zoom in, and the map hands off to all 8,132 municipalities with their exact official figures. Every number traces back to a recorded INE source.
+
+> **Credit.** The idea of drawing a country as a hex mosaic built only from public data comes from Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/), which did it for the United States. Hexpaña is an **independent design and implementation**: it uses no code, graphics or data from usaciv, and its look, indicators and method are designed for Spain.
+
+---
+
+## What you can see
+
+| Group | Lens | Source (INE) | Year | Finest level |
+|---|---|---|---|---|
+| People | Population density | Padrón (table 29005) + section boundaries | 2025 | municipality |
+| People | Population change 2015–2025 | Padrón (29005) | 2015→2025 | municipality |
+| People | Average age · Aged 65+ · Under 18 · Foreign nationals | Income Atlas, demographics (30832) | 2024 | census section |
+| Economy | Net income per person | Income Atlas (30824) | 2024 | census section |
+| Economy | Inequality (Gini) | Income Atlas (37677) | 2024 | census section |
+| Households | Household size · Single-person households | Income Atlas, demographics (30832) | 2024 | census section |
+
+What you can do in the app:
+- pick a lens;
+- hover the histogram legend to highlight the places in that range;
+- click any hexagon or municipality for its card: value, comparison with Spain, rank among municipalities, and every indicator;
+- search a municipality (accent-insensitive: `caceres`, `coruna` and `alacant` all work);
+- see the highest and lowest towns of 10,000+ people;
+- share the URL, which carries lens, place, view, language and map position.
+
+## How it works (the solution)
+
+```
+INE CSV + census-section map ──► fetch (sha256 manifest) ──► parse ──► equal-area hex grid
+        ──► section × hex overlay ──► allocate additive terms ──► GeoJSON/JSON ──► static web app
+```
+
+1. **Sources with provenance.** `pipeline/src/spainciv/sources.py` is the registry of everything read. `fetch.py` downloads each file into `~/.cache/spainciv` (outside the repo) and records its URL, date, bytes and SHA-256 in `pipeline/manifest.json`. The About page shows that manifest.
+2. **Geometry.** Municipalities, provinces and communities are dissolved from INE's 36,554 census sections (1 Jan 2025), so codes match the statistics exactly. mapshaper simplifies them while keeping topology, so shared borders stay shared.
+3. **Equal-area hexagons.** Pointy-top hexagons, 12.5 km corner to corner (≈101.5 km²), drawn in two Lambert azimuthal equal-area frames: one centred on Spain (mainland, Balearics, Ceuta, Melilla) and one on the Canary Islands, so neither is sheared. That gives ≈5,300 hexagons, roughly what usaciv uses for the whole US, so every hexagon is a readable mark. Vertices sit on an integer lattice, so neighbours share bit-identical edges.
+4. **Allocation by census section, not by municipality.** Spain has 8,132 municipalities, and at this hex size a hexagon covers about 1.6 of them on average. Sampling a few points per hexagon would be the main source of error. Instead, every census section is intersected exactly with the hexagons:
+   - Section-level indicators (income, age, households…) are spread by area share. That's why you can see the rich northwest and poorer south *inside* Madrid.
+   - Municipality-only data (Padrón population) is spread by where people actually live: the section populations, not a uniform smear over huge municipalities like Cáceres.
+   - A hexagon is kept if ≥15% of it is land or ≥50 people live in it. Every section also keeps its largest hexagon, so islets (Cabrera, La Graciosa) and exclaves (Llívia, Treviño) never disappear. Shares are renormalised, so totals are conserved exactly.
+5. **Ratios done right.** Every lens is numerator/denominator of additive quantities (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Household lenses weight by households (= population / household size), not people. Gini is the one non-additive measure: hexagons show the population-weighted mean of section Ginis, and the UI says so.
+6. **Missing data is never zero.** INE's `.`/`..` markers stay missing. A section without its own value takes its municipality's value; these are counted and disclosed. If both are missing, the place is hatched as "no data".
+7. **The map.** MapLibre GL over a quiet OpenFreeMap basemap. Hexagons cross-fade into municipalities between zoom 7.4 and 8.2. Colours follow a one-hue sequential ramp (blue, light → dark), or red–grey–blue for population change, over the 2nd–98th percentile of the places shown. The legend is a histogram of places.
+8. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if ES and EN ever differ in keys.
+
+## Repository layout
+
+```
+pipeline/                 Python data pipeline (uv)
+  src/spainciv/           sources, fetch, ine, names, hexgrid, geometry, allocate, lenses, export, build
+  tests/                  unit tests + checks on the real built data (-m data)
+  manifest.json           provenance of every input file
+web/                      static site (Vite + TypeScript + MapLibre, no UI framework)
+  src/                    map, panel, legend, card, search, i18n, about…
+  public/data/            built data (committed, so deploys need no pipeline)
+  tests/                  Vitest unit tests
+docs/superpowers/         design spec and implementation plan
+```
+
+## Run it
+
+Requirements: Node ≥ 20, and [uv](https://docs.astral.sh/uv/) for the pipeline.
+
+```bash
+cd web && npm install && npm run dev      # http://localhost:5173
+```
+
+Rebuild the data (downloads ~1 GB from INE into `~/.cache/spainciv` the first time, then takes ~15 s):
+
+```bash
+cd pipeline && uv run python -m spainciv.build
+```
+
+Tests:
+
+```bash
+cd pipeline && uv run --group dev pytest   # 62 tests, including checks on the built data
+cd web && npm test                         # 30 tests
+```
+
+## Deploy
+
+It's a static site: `web/dist` after `npm run build`. Both hosts are preconfigured; nothing is deployed yet.
+- **Netlify:** `netlify.toml` (base `web`, publish `dist`).
+- **Render:** `render.yaml` (static site, root `web`).
+
+## Known limitations
+
+- A hexagon's value is a computed allocation (people assumed evenly spread within each census section), not a measurement.
+- Years differ: population is from 2025; income and demographics from 2024. 15 municipalities created after 2015 have no population change.
+- Foreign nationals measures nationality, not place of birth.
+- Light mode only for now.
+
+## En español
+
+Hexpaña es un mapa interactivo y bilingüe para explorar España con datos del INE. Con poco zoom se ve un mosaico de hexágonos de igual superficie; al acercarse, los 8.132 municipios con sus cifras oficiales. Los valores de los hexágonos se calculan desde las 36.554 secciones censales, así que se ven los contrastes dentro de las ciudades, y cada cifra enlaza con su fuente. La idea se inspira en *usaciv* de Andrej Karpathy; el diseño y el código son propios. La explicación completa está en la página «Acerca de» de la aplicación.
+
+## Licence
+
+Code: MIT (see `LICENSE`). Data: © INE, reuse permitted with attribution ("Fuente: INE"). Basemap: © OpenMapTiles, © OpenStreetMap contributors, via OpenFreeMap.

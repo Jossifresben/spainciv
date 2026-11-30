@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Hexpaña · España, municipio a municipio, con datos públicos</title>
+    <meta name="description" content="Explora España en un mapa de hexágonos de igual superficie y en sus 8.132 municipios: población, edad, renta, desigualdad y hogares, con datos del INE. / Explore Spain on an equal-area hex map and its 8,132 municipalities, with INE data." />
+    <meta property="og:title" content="Hexpaña" />
+    <meta property="og:description" content="España, municipio a municipio, con datos públicos · Spain, municipality by municipality, from public data" />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#f3f2ee" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23256abf' d='M16 1.5 28.6 8.75v14.5L16 30.5 3.4 23.25V8.75z'/%3E%3Cpath fill='%23cde2fb' d='M16 9.5 22.1 13v7L16 23.5 9.9 20v-7z'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="map" role="region" aria-label="Map"></div>
+
+      <aside id="panel" class="panel">
+        <button id="sheet-handle" class="sheet-handle" aria-label="Expand"></button>
+        <header class="panel-head">
+          <div class="brand">
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="#256abf" d="M16 1.5 28.6 8.75v14.5L16 30.5 3.4 23.25V8.75z"/><path fill="#cde2fb" d="M16 9.5 22.1 13v7L16 23.5 9.9 20v-7z"/></svg>
+            <div>
+              <h1 data-i18n="app.title">Hexpaña</h1>
+              <p class="tagline" data-i18n="app.tagline"></p>
+            </div>
+          </div>
+          <div class="head-actions">
+            <a id="about-link" class="chip" href="about.html" data-i18n="about.link"></a>
+            <button id="lang-btn" class="chip"></button>
+          </div>
+        </header>
+        <div class="search">
+          <input id="search" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-controls="search-results" aria-expanded="false" aria-autocomplete="list" />
+          <ul id="search-results" role="listbox" hidden></ul>
+        </div>
+        <div class="panel-body">
+          <nav id="lenses" class="lenses"></nav>
+          <section id="lens-info" class="lens-info"></section>
+          <section id="legend" class="legend"></section>
+          <section id="card" class="card"></section>
+          <section id="ranking" class="ranking"></section>
+          <footer class="panel-foot">
+            <p data-i18n="credit.short"></p>
+          </footer>
+        </div>
+      </aside>
+
+      <div class="map-ui">
+        <div id="view-seg" class="seg" role="radiogroup"></div>
+        <button id="nav-peninsula" class="chip" data-i18n="nav.peninsula"></button>
+        <button id="nav-canarias" class="chip" data-i18n="nav.canarias"></button>
+      </div>
+
+      <div class="inset" role="button" aria-label="Canarias">
+        <div id="inset-map" class="inset-map"></div>
+        <span class="inset-label" data-i18n="nav.canarias"></span>
+      </div>
+
+      <div id="tooltip" class="tooltip" hidden></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -64,7 +64,8 @@ def section_hex_shares(
     pieces = pieces[pieces.hex.isin(keep)].copy()
     pieces["share"] = pieces.km2 / pieces.groupby("sec").km2.transform("sum")
     out = hexes[hexes.hex.isin(keep)].copy()
-    out["land_km2"] = out.hex.map(land)
+    # light simplification can make neighbouring sections overlap by a hair; land never exceeds the hex
+    out["land_km2"] = out.hex.map(land).clip(upper=hex_area)
     return pieces[["sec", "hex", "share", "km2"]].reset_index(drop=True), out.reset_index(drop=True)
 
 

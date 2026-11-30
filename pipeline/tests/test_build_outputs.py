@@ -33,6 +33,10 @@ def test_hex_population_conserved(meta, hexes):
     assert abs(total - meta["totals"]["population"]) <= 0.5 * len(hexes)  # only per-hex rounding
 
 
+def test_hex_land_never_exceeds_hex_area(meta, hexes):
+    assert all(0 < f["properties"]["land"] <= meta["hex"]["areaKm2"] + 0.05 for f in hexes)
+
+
 def test_all_municipalities_present(meta, muns):
     codes = [f["properties"]["c"] for f in muns]
     assert len(codes) == len(set(codes)) == meta["totals"]["municipalities"] == 8132

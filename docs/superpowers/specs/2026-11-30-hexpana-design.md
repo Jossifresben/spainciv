@@ -72,7 +72,7 @@ Gini is not additive. The hex value is the population-weighted mean of section G
 **Geometry.** Municipalities, provinces and autonomous communities are dissolved from the 2025 census sections, so codes match the statistics exactly.
 
 **Hex grid.** Pointy-top hexes 12.5 km corner to corner (circumradius 6.25 km, ≈101.5 km² each), in two equal-area frames:
-- `P` (peninsula, Balearics, Ceuta, Melilla) in EPSG:3035 (ETRS89-LAEA).
+- `P` (peninsula, Balearics, Ceuta, Melilla) in a Spain-centred LAEA (`+proj=laea +lat_0=40 +lon_0=-3.5 +ellps=GRS80`). *Changed during build:* EPSG:3035 is centred on 52°N 10°E and visibly rotated and sheared Spain's hexagons; areas stay exact either way.
 - `C` (Canary Islands) in a local LAEA (`+proj=laea +lat_0=28.3 +lon_0=-15.6 +ellps=GRS80`), so the islands' hexes aren't sheared.
 
 Hex ids are `"{frame}{q}_{r}"` in axial coordinates.

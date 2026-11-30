@@ -7,3 +7,4 @@ node_modules/
 dist/
 # raw downloads live outside the repo ($SPAINCIV_CACHE)
 cache/
+.claude/settings.local.json

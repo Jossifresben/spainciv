@@ -43,5 +43,6 @@ def test_center_is_inside_its_hex():
 def test_ids_and_frames():
     assert hex_id("P", 3, -2) == "P3_-2"
     assert set(FRAMES) == {"P", "C"}
-    assert FRAMES["P"].crs == "EPSG:3035"
-    assert "+proj=laea" in FRAMES["C"].crs
+    for f in FRAMES.values():  # equal-area, centred on the frame's own territory
+        assert "+proj=laea" in f.crs and "+ellps=GRS80" in f.crs
+    assert "+lat_0=40" in FRAMES["P"].crs and "+lon_0=-3.5" in FRAMES["P"].crs
