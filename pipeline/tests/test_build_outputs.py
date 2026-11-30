@@ -1,0 +1,83 @@
+"""Checks on the real built data in web/public/data (run the build first)."""
+
+import json
+from pathlib import Path
+
+import geopandas as gpd
+import pytest
+
+DATA = Path(__file__).resolve().parents[2] / "web" / "public" / "data"
+pytestmark = [
+    pytest.mark.data,
+    pytest.mark.skipif(not (DATA / "meta.json").exists(), reason="run `python -m spainciv.build` first"),
+]
+
+
+@pytest.fixture(scope="module")
+def meta():
+    return json.loads((DATA / "meta.json").read_text())
+
+
+@pytest.fixture(scope="module")
+def hexes():
+    return json.loads((DATA / "hexes.geojson").read_text())["features"]
+
+
+@pytest.fixture(scope="module")
+def muns():
+    return json.loads((DATA / "municipalities.geojson").read_text())["features"]
+
+
+def test_hex_population_conserved(meta, hexes):
+    total = sum(f["properties"]["pop"] for f in hexes)
+    assert abs(total - meta["totals"]["population"]) <= 0.5 * len(hexes)  # only per-hex rounding
+
+
+def test_all_municipalities_present(meta, muns):
+    codes = [f["properties"]["c"] for f in muns]
+    assert len(codes) == len(set(codes)) == meta["totals"]["municipalities"] == 8132
+    assert all(len(c) == 5 and c.isdigit() for c in codes)
+    assert all(f["id"] == int(f["properties"]["c"]) for f in muns)
+    places = json.loads((DATA / "places.json").read_text())["places"]
+    assert sorted(p[0] for p in places) == sorted(codes)
+
+
+def test_municipal_population_matches_total(meta, muns):
+    assert sum(f["properties"]["pop"] or 0 for f in muns) == meta["totals"]["population"]
+
+
+def test_unmatched_padron_codes_are_not_mapped(meta, muns):
+    codes = {f["properties"]["c"] for f in muns}
+    assert meta["totals"]["unmatchedPadronCodes"]
+    assert not codes & set(meta["totals"]["unmatchedPadronCodes"])
+
+
+def test_lens_domains_and_sources(meta):
+    source_ids = {s["id"] for s in meta["sources"]}
+    assert all(len(s["sha256"]) == 64 and s["bytes"] > 0 for s in meta["sources"])
+    for lens in meta["lenses"]:
+        for view in ("hex", "mun"):
+            lo, hi = lens["domain"][view]
+            assert lo < hi, (lens["id"], view)
+        assert lens["sources"] and set(lens["sources"]) <= source_ids
+        assert lens["national"] is not None
+
+
+def test_missing_values_are_null_not_zero(muns):
+    gini = [f["properties"]["gini"] for f in muns]
+    assert any(g is None for g in gini)  # INE suppresses Gini for small places
+    assert not any(g == 0 for g in gini)
+
+
+def test_madrid_density_matches_its_polygon(muns):
+    f = next(f for f in muns if f["properties"]["c"] == "28079")
+    g = gpd.GeoDataFrame.from_features([f], crs=4326).to_crs(3035)
+    implied = f["properties"]["pop"] / (g.geometry.area.iloc[0] / 1e6)
+    assert implied == pytest.approx(f["properties"]["density"], rel=0.02)
+
+
+def test_canary_hexes_in_own_frame(hexes):
+    canary = [f for f in hexes if f["properties"]["f"] == "C"]
+    assert 50 < len(canary) < 300
+    assert all(max(x for x, _ in f["geometry"]["coordinates"][0]) < -13.0 for f in canary)
+    assert all(f["properties"]["f"] == "P" for f in hexes if f["geometry"]["coordinates"][0][0][0] > -10.0)

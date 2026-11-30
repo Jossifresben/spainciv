@@ -1,0 +1,27 @@
+[project]
+name = "spainciv"
+version = "0.1.0"
+description = "Data pipeline for Hexpaña: Spain as an equal-area hex map built from public data"
+requires-python = ">=3.12"
+dependencies = [
+  "geopandas>=1.0",
+  "shapely>=2.0",
+  "pyproj>=3.6",
+  "pyogrio>=0.9",
+  "pandas>=2.2",
+  "numpy>=1.26",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spainciv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["data: needs the downloaded raw data and built outputs"]

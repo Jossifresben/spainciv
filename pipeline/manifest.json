@@ -1,0 +1,62 @@
+[
+  {
+    "id": "ine_adrh_demo_30832",
+    "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/30832.csv",
+    "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=30832",
+    "retrieved": "2026-11-30",
+    "bytes": 445592835,
+    "sha256": "37716cba8cda50a492f52e2bae91a1c543bafb4263110e5aa5da18107ef68311",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Atlas de Distribución de Renta de los Hogares: indicadores demográficos",
+    "title_en": "Household Income Distribution Atlas: demographic indicators"
+  },
+  {
+    "id": "ine_adrh_gini_37677",
+    "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/37677.csv",
+    "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=37677",
+    "retrieved": "2026-11-30",
+    "bytes": 119451221,
+    "sha256": "402a1536db521799e86828ec632c03afaf3be78308e6f1ce8105f684d837d9dd",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Atlas de Distribución de Renta de los Hogares: índice de Gini y distribución P80/P20",
+    "title_en": "Household Income Distribution Atlas: Gini index and P80/P20 ratio"
+  },
+  {
+    "id": "ine_adrh_renta_30824",
+    "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/30824.csv",
+    "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=30824",
+    "retrieved": "2026-11-30",
+    "bytes": 392317352,
+    "sha256": "7ac913e28963b4afb618dee9f64b6434ccd2a33821b86dd0b26e0b3ef58dfa86",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Atlas de Distribución de Renta de los Hogares: indicadores de renta media y mediana",
+    "title_en": "Household Income Distribution Atlas: mean and median income indicators"
+  },
+  {
+    "id": "ine_padron_29005",
+    "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/29005.csv",
+    "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=29005",
+    "retrieved": "2026-11-30",
+    "bytes": 27348525,
+    "sha256": "8d568dbb14ba1e6cd9d5d3f7db6516842806ce3ba4bdf52938482d2adca50635",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Cifras oficiales de población de los municipios españoles (Revisión del Padrón Municipal)",
+    "title_en": "Official population figures of Spanish municipalities (Municipal Register)"
+  },
+  {
+    "id": "ine_secciones_2025",
+    "url": "https://www.ine.es/prodyser/cartografia/seccionado_2025.zip",
+    "page": "https://www.ine.es/prodyser/cartografia/seccionado_2025.zip",
+    "retrieved": "2026-11-30",
+    "bytes": 60298555,
+    "sha256": "55c9da7e34d3bb3cb725400c35b58e72f4db2ea8321ef91237a89e708d2dbcc4",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Cartografía digitalizada de secciones censales a 1 de enero de 2025",
+    "title_en": "Census-section boundaries at 1 January 2025"
+  }
+]
