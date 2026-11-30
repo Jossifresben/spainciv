@@ -88,6 +88,28 @@ It's a static site: `web/dist` after `npm run build`. Both hosts are preconfigur
 - **Netlify:** `netlify.toml` (base `web`, publish `dist`).
 - **Render:** `render.yaml` (static site, root `web`).
 
+## How long it took
+
+v1 was built in a single Claude Code session (Claude Opus 5.5) on 30 November 2026, from a feasibility handover with no code. Times are Madrid time (CET), taken from the session log and git commit timestamps. They are wall-clock times and include the time between messages spent reading and replying.
+
+| Time | Milestone |
+|---|---|
+| 14:29:01 | Session starts; asked to read the handover and plan |
+| 15:02:32 | Decision to drop usaciv's source and design our own |
+| 15:05:52 | Private repo created (first commit) |
+| 15:12:24 | Go-ahead: option 2 (hexagons → municipalities), build everything |
+| 15:33:02 | Data pipeline done: real INE data built, 61 tests passing (commit `5fd4cb4`) |
+| 15:52:54 | **First ready version**: web app, About page, README, all tests passing, checked in the browser (commit `79edd9d`) |
+
+| Span | Duration |
+|---|---|
+| Session start → first ready version | **1 h 23 min 53 s** |
+| Go-ahead → first ready version | **40 min 30 s** |
+| ↳ go-ahead → pipeline | 20 min 38 s |
+| ↳ pipeline → web app, docs and verification | 19 min 52 s |
+| Handover → plan, before the redesign | 33 min 21 s |
+| Design conversation (redesign → go-ahead) | 9 min 52 s |
+
 ## Known limitations
 
 - A hexagon's value is a computed allocation (people assumed evenly spread within each census section), not a measurement.
