@@ -48,6 +48,8 @@ export interface AtlasOptions {
   padding: () => PaddingOptions;
   /** framing for whole regions: the first view and the region chips */
   homePadding: () => PaddingOptions;
+  /** open here instead of framing Spain (the last view remembered in this browser) */
+  initialView?: { center: [number, number]; zoom: number };
   onSelect: (sel: Selection | null, props: Props | null) => void;
   onHover: (props: Props | null, kind: Kind, point: { x: number; y: number }) => void;
   onActiveChange: (kind: Kind) => void;
@@ -72,8 +74,9 @@ export class AtlasMap {
     this.map = new MLMap({
       container: o.container,
       style: baseStyle(),
-      bounds: PENINSULA,
-      fitBoundsOptions: { padding: o.homePadding() },
+      ...(o.initialView
+        ? { center: o.initialView.center, zoom: o.initialView.zoom }
+        : { bounds: PENINSULA, fitBoundsOptions: { padding: o.homePadding() } }),
       hash: true,
       minZoom: 3.5,
       maxZoom: 12.5,

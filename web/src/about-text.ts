@@ -59,7 +59,7 @@ const es = {
   limit6: "El modelo Copernicus es de superficie: en ciudades y bosques incluye edificios y árboles, así que la altitud y la pendiente allí son algo mayores que las del suelo.",
   techTitle: "Tecnología",
   tech:
-    "Datos procesados con Python (geopandas, shapely, pyproj) y mapshaper; mapa con MapLibre GL y teselas de OpenFreeMap (© OpenMapTiles, © colaboradores de OpenStreetMap). Es un sitio estático: sin servidor propio ni base de datos.",
+    "Datos procesados con Python (geopandas, shapely, pyproj) y mapshaper; mapa con MapLibre GL y teselas de OpenFreeMap (© OpenMapTiles, © colaboradores de OpenStreetMap). Es un sitio estático: sin servidor propio ni base de datos. El mapa recuerda en este navegador la última vista y el lugar elegido (almacenamiento local) para volver ahí en la próxima visita; no se envía a ningún servidor.",
   licenseTitle: "Licencia",
   license: "Código bajo licencia MIT. Datos: © INE, reutilización permitida citando la fuente («Fuente: INE»). Elevación: Copernicus DEM GLO-90, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, proporcionado bajo COPERNICUS por la Unión Europea y la ESA. Nombres de distritos: © colaboradores de OpenStreetMap (ODbL). Sombreado del relieve: Mapterhorn.",
   back: "← Volver al mapa",
@@ -126,7 +126,7 @@ const en: typeof es = {
   limit6: "The Copernicus model is a surface model: in cities and forests it includes buildings and trees, so elevation and slope there are slightly higher than the bare ground.",
   techTitle: "Technology",
   tech:
-    "Data processed with Python (geopandas, shapely, pyproj) and mapshaper; map drawn with MapLibre GL on OpenFreeMap tiles (© OpenMapTiles, © OpenStreetMap contributors). It is a static site: no server of its own, no database.",
+    "Data processed with Python (geopandas, shapely, pyproj) and mapshaper; map drawn with MapLibre GL on OpenFreeMap tiles (© OpenMapTiles, © OpenStreetMap contributors). It is a static site: no server of its own, no database. The map remembers your last view and selected place in this browser (local storage) to reopen there on your next visit; nothing is sent to any server.",
   licenseTitle: "Licence",
   license: "Code under the MIT licence. Data: © INE, reuse permitted with attribution (\"Fuente: INE\"). Elevation: Copernicus DEM GLO-90, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA. District names: © OpenStreetMap contributors (ODbL). Relief shading: Mapterhorn.",
   back: "← Back to the map",

@@ -11,6 +11,7 @@ import { renderLensSelect, renderRanking, renderViewSeg, setupSearch } from "./p
 import { makeDistrictPlaces, makePlaces } from "./search";
 import type { Kind, Lang, Meta, PlacesFile, Props, Selection, View } from "./types";
 import { colorFor } from "./scale";
+import { loadSavedView, saveView } from "./lastview";
 import { setupSheet } from "./sheet";
 import { readState, writeState } from "./url";
 
@@ -35,6 +36,8 @@ const home = () => homePadding(innerWidth, innerHeight, isMobile());
 async function boot(): Promise<void> {
   const url = readState(location.search);
   const sharedView = location.hash.length > 1; // MapLibre writes its own hash on load, so read it first
+  // A shared link (position or place in the URL) wins; otherwise reopen where this browser left off.
+  const saved = !sharedView && !url.place ? loadSavedView() : null;
   const state: { lang: Lang; lens: string; view: View; sel: Selection | null } = {
     lang: url.lang ?? detectLang(navigator.languages ?? [navigator.language], localStorage.getItem("lang")),
     lens: url.lens ?? "density",
@@ -72,6 +75,7 @@ async function boot(): Promise<void> {
     lang: state.lang,
     padding,
     homePadding: home,
+    initialView: saved ? { center: [saved.lng, saved.lat], zoom: saved.zoom } : undefined,
     onSelect: (sel) => select(sel, false),
     onHover: tooltip,
     onActiveChange: () => drawLegend(),
@@ -217,6 +221,7 @@ async function boot(): Promise<void> {
     }
     drawSelection();
     $("panel").querySelector(".panel-body")?.scrollTo({ top: 0 });
+    remember();
     syncUrl();
   }
 
@@ -261,6 +266,20 @@ async function boot(): Promise<void> {
     return citiesPromise;
   }
 
+  /** Select a place by id, loading the layer it lives in first. */
+  function openPlace(key: string, fly: boolean): void {
+    if (/^\d{7}$/.test(key)) void ensureDistricts().then(() => { if (ctx.districts?.props.has(key)) select({ kind: "dis", key }, fly); });
+    else if (/^[PC]c/.test(key)) void ensureCities().then(() => { if (ctx.cities?.props.has(key)) select({ kind: "city", key }, fly); });
+    else if (/^\d{5}$/.test(key)) select({ kind: "mun", key }, fly);
+    else if (ctx.hexByKey.has(key)) select({ kind: "hex", key }, fly);
+  }
+
+  /** Remember the map position and selected place in this browser, for the next visit. */
+  function remember(): void {
+    const c = atlas.map.getCenter();
+    saveView({ lng: c.lng, lat: c.lat, zoom: atlas.map.getZoom(), place: state.sel?.key });
+  }
+
   function tooltip(props: Props | null, kind: Kind, point: { x: number; y: number }): void {
     const tip = $("tooltip");
     if (!props || isMobile()) { tip.hidden = true; return; }
@@ -300,17 +319,13 @@ async function boot(): Promise<void> {
   atlas.setLens(lens());
   atlas.setView(state.view);
   void inset.setLens(lens());
-  const fly = !sharedView;
   atlas.map.on("moveend", loadFiner);
+  atlas.map.on("moveend", remember);
   loadFiner();
-  if (url.place && /^\d{7}$/.test(url.place)) {
-    const key = url.place;
-    void ensureDistricts().then(() => { if (ctx.districts?.props.has(key)) select({ kind: "dis", key }, fly); });
-  } else if (url.place && /^[PC]c/.test(url.place)) {
-    const key = url.place;
-    void ensureCities().then(() => { if (ctx.cities?.props.has(key)) select({ kind: "city", key }, fly); });
-  } else if (url.place && /^\d{5}$/.test(url.place)) select({ kind: "mun", key: url.place }, fly);
-  else if (url.place && ctx.hexByKey.has(url.place)) select({ kind: "hex", key: url.place }, fly);
+  // Reopen the place from a shared link (flying to it unless the link also fixes the view),
+  // or the place remembered in this browser (the camera is already where it was).
+  if (url.place) openPlace(url.place, !sharedView);
+  else if (saved?.place) openPlace(saved.place, false);
   if (state.view !== "hex") setTimeout(() => void ensureMuns(), 1200);
   document.body.classList.add("ready");
 }
