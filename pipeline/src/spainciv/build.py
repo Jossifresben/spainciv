@@ -10,8 +10,9 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import shapely
 
-from . import dem
+from . import dem, osm
 from . import fetch as fetch_mod
 from .allocate import HEX_AREA_KM2, aggregate, municipal_weights, section_hex_shares
 from .cities import CITY_MIN_POP, CITY_R, city_cells, mixed_pieces
@@ -21,7 +22,7 @@ from .hexgrid import FRAMES, HEX_R
 from .ine import read_adrh, read_padron
 from .lenses import (
     ADRH_INDICATORS, DEMO, GINI, LENSES, PADRON, POP, RENTA, SECC,
-    check_unmatched, finalize, municipal_adrh_terms, municipal_terms, municipal_values, section_terms,
+    check_unmatched, finalize, municipal_adrh_terms, municipal_terms, municipal_values, published_values, section_terms,
 )
 from .names import display_name
 from .sources import SOURCES
@@ -113,8 +114,11 @@ def main() -> None:
     log("simplified layers ready")
 
     mun_geo = gpd.read_file(layers["mun"], engine="pyogrio")
+    dis = district_pass(layers["dis"], mun_geo, sections, projected, sec_pop, adrh, padron, mun_vals, cities["cells"])
+    log(f"districts: {len(dis['geo'])} in {dis['geo'].CUMUN.nunique()} municipalities, {dis['geo'].name.notna().sum()} named")
     tiles = dem.fetch_tiles(dem.tile_names(mun_geo.geometry.bounds.itertuples(index=False)))
     zones = {
+        "dis": gpd.GeoDataFrame({"key": dis["geo"].CDIST.values}, geometry=dis["geo"].geometry.values, crs=4326),
         "hex": gpd.GeoDataFrame({"key": hexes.hex.values}, geometry=hexes.geometry.values, crs=4326),
         "city": gpd.GeoDataFrame({"key": cities["cells"].hex.values}, geometry=cities["cells"].geometry.values, crs=4326),
         "mun": gpd.GeoDataFrame({"key": mun_geo.CUMUN.values}, geometry=mun_geo.geometry.values, crs=4326),
@@ -124,17 +128,74 @@ def main() -> None:
     hex_vals = hex_vals.join(terr["hex"], how="outer")
     mun_vals = mun_vals.join(terr["mun"], how="outer")
     cities["vals"] = cities["vals"].join(terr["city"], how="outer")
+    dis["vals"] = dis["vals"].combine_first(terr["dis"])
+    single = ~dis["vals"].index.isin(dis["geo"].CDIST)
+    for col in ("elevation", "slope"):  # one district = the municipality
+        dis["vals"].loc[single, col] = dis["vals"].index[single].str[:5].map(mun_vals[col]).values
     national.update(terr["ES"].iloc[0].to_dict())
     log(f"terrain from {len(tiles)} DEM tiles")
 
     dec = {l.id: l.decimals for l in LENSES}
     write_hexes(hexes, hex_vals, hex_pop, top, dec)
+    cities["cells"]["dd"] = cities["cells"].hex.map(dis["cell_district"])
     write_hexes(cities["cells"], cities["vals"], cities["pop"], cities["top"], dec, name="cities.geojson", decimals=5, land_dec=2)
     muns = write_municipalities(layers["mun"], sections, padron, mun_vals, dec)
+    write_districts(dis, dec)
     write_boundaries(layers)
-    write_places(muns, sections, padron["2025"])
-    write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, len(sections), cities)
+    write_places(muns, sections, padron["2025"], dis)
+    write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, len(sections), cities, dis)
     log(f"wrote {OUT}")
+
+
+def district_pass(raw: Path, mun_geo, sections, projected, sec_pop, adrh, padron, mun_vals, cells) -> dict:
+    """Census districts of municipalities with several of them: geometry, values, OSM names.
+
+    Section lenses use INE's published district values (no imputation). Population is
+    the Padrón 2025 municipal figure spread by section population, as for hexagons;
+    density divides it by district land. Population change has no district data.
+    Single-district municipalities carry their municipal values into the colour domain.
+    """
+    geo = gpd.read_file(raw, engine="pyogrio")
+    # 4-decimal rounding can leave self-touching rings; keep polygonal parts only. A tiny enclave
+    # swallowed by simplification (e.g. 0706501, 0.4 km2) comes out empty: it keeps its values but no shape.
+    geo["geometry"] = shapely.make_valid(geo.geometry.values, method="structure", keep_collapsed=False)
+    count = geo.groupby("CUMUN").CDIST.transform("size")
+    multi = geo[(count >= 2) & ~geo.geometry.is_empty].reset_index(drop=True)
+
+    sec = sections.set_index("sec")
+    sp = sec_pop.fillna(0.0).clip(lower=0.0)
+    dpop = sp.groupby(sec.dist).sum()
+    mpop = sp.groupby(sec.mun).sum()
+    land = land_km2(projected, "dist")
+    land_m = land_km2(projected, "mun")
+    dmun = pd.Series(land.index.str[:5], index=land.index)
+    share = (dpop.reindex(land.index).fillna(0) / dmun.map(mpop)).where(dmun.map(mpop) > 0, land / dmun.map(land_m))
+    pop = dmun.map(padron["2025"].astype("Float64")).astype(float) * share
+    dens = (pop / land).rename("density")
+
+    vals = published_values(adrh, "dis").pivot(index="code", columns="lens", values="value")
+    vals = vals.join(dens, how="outer")
+    vals["change"] = np.nan
+    vals = vals.reindex(land.index)
+    single = ~vals.index.isin(multi.CDIST)
+    filled = mun_vals.reindex(dmun[single].values)
+    filled.index = vals.index[single]
+    vals.loc[single] = filled.reindex(columns=vals.columns).values  # one district = the municipality
+
+    proj = multi.to_crs(FRAMES["P"].crs).rename(columns={"CDIST": "dist"})
+    names = pd.Series(dtype=object)
+    shapes = osm.fetch_districts(mun_geo[mun_geo.CUMUN.isin(set(multi.CUMUN))][["CUMUN", "geometry"]])
+    if shapes is not None:
+        polys = osm.osm_polygons(json.loads(shapes.read_text())["elements"]).to_crs(FRAMES["P"].crs)
+        polys["geometry"] = polys.geometry.make_valid()
+        names = osm.match_names(proj, polys)
+    multi["name"] = multi.CDIST.map(names)
+
+    c = cells.to_crs(FRAMES["P"].crs)[["hex", "geometry"]]
+    ov = gpd.overlay(c, proj[["dist", "geometry"]], how="intersection", keep_geom_type=True)
+    ov["a"] = ov.area
+    cell_district = ov.sort_values("a").groupby("hex").tail(1).set_index("hex").dist
+    return {"geo": multi, "vals": vals, "pop": pop, "land": land, "cell_district": cell_district}
 
 
 def city_pass(projected, hexes_proj, hex_pop, pieces, sec_pop, sec_mun, sterms, mterms, padron) -> dict:
@@ -177,6 +238,8 @@ def write_hexes(hexes, hex_vals, hex_pop, top, dec, name: str = "hexes.geojson",
         for l in LENSES:
             props[l.id] = clean(vals.get(l.id) if len(vals) else None, dec[l.id] + 1)
         props["m"] = top.get(row.hex, "")
+        if "dd" in hexes:
+            props["dd"] = row.dd if isinstance(row.dd, str) else None
         feats.append({"type": "Feature", "id": i, "properties": props, "geometry": rounded_geometry(row.geometry, decimals)})
     write_json(feature_collection(feats), OUT / name)
 
@@ -197,6 +260,19 @@ def write_municipalities(raw: Path, sections, padron, mun_vals, dec) -> gpd.GeoD
     return g
 
 
+def write_districts(dis, dec) -> None:
+    feats = []
+    for row in dis["geo"].itertuples():
+        code = row.CDIST
+        vals = dis["vals"].loc[code] if code in dis["vals"].index else {}
+        props = {"c": code, "n": row.name if isinstance(row.name, str) else None, "m": row.CUMUN, "d": row.CDIS,
+                 "pop": clean(round(dis["pop"].get(code, 0.0))), "land": clean(dis["land"].get(code), 2)}
+        for l in LENSES:
+            props[l.id] = clean(vals.get(l.id) if len(vals) else None, dec[l.id] + 1)
+        feats.append({"type": "Feature", "id": int(code), "properties": props, "geometry": rounded_geometry(row.geometry, 4)})
+    write_json(feature_collection(feats), OUT / "districts.geojson")
+
+
 def write_boundaries(layers) -> None:
     feats = []
     for level in ("prov", "ca"):
@@ -205,8 +281,9 @@ def write_boundaries(layers) -> None:
     write_json(feature_collection(feats), OUT / "boundaries.geojson")
 
 
-def write_places(muns: gpd.GeoDataFrame, sections, pop2025: pd.Series) -> None:
-    """[code, name, prov, lon, lat, minx, miny, maxx, maxy, pop2025] per municipality."""
+def write_places(muns: gpd.GeoDataFrame, sections, pop2025: pd.Series, dis) -> None:
+    """[code, name, prov, lon, lat, minx, miny, maxx, maxy, pop2025] per municipality; named districts likewise
+    ([code, name, municipality, ...]) for search and labels."""
     pts = muns.geometry.representative_point()
     places = [
         [r.CUMUN, r.name, r.CPRO, round(p.x, 4), round(p.y, 4), *[round(float(b), 4) for b in r.geometry.bounds],
@@ -220,10 +297,23 @@ def write_places(muns: gpd.GeoDataFrame, sections, pop2025: pd.Series) -> None:
         "provinceCa": prov.ca.to_dict(),
         "communities": {k: display_name(v) for k, v in ca.items()},
         "places": sorted(places, key=lambda p: p[0]),
+        "districts": district_rows(dis),
     }, OUT / "places.json")
 
 
-def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n_sections, cities) -> None:
+def district_rows(dis) -> list:
+    g = dis["geo"]
+    pts = g.geometry.representative_point()
+    return sorted(
+        [[r.CDIST, r.name if isinstance(r.name, str) else None, r.CUMUN, round(p.x, 4), round(p.y, 4),
+          *[round(float(b), 4) for b in r.geometry.bounds], clean(round(dis["pop"].get(r.CDIST, 0.0)))]
+         for r, p in zip(g.itertuples(), pts)],
+        key=lambda x: x[0],
+    )
+
+
+def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n_sections, cities, dis) -> None:
+    multi = dis["vals"].reindex(dis["geo"].CDIST)
     manifest = {e["id"]: e for e in json.loads(fetch_mod.MANIFEST.read_text())}
     imputed = sterms.groupby("lens").imputed.sum()
     lenses = []
@@ -236,9 +326,11 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
                 "hex": [clean(x, l.decimals + 2) for x in percentile_domain(hex_vals.get(l.id, []), l.scale)],
                 "mun": [clean(x, l.decimals + 2) for x in percentile_domain(mun_vals.get(l.id, []), l.scale)],
                 "city": [clean(x, l.decimals + 2) for x in percentile_domain(cities["vals"].get(l.id, []), l.scale)],
+                "dis": [clean(x, l.decimals + 2) for x in percentile_domain(dis["vals"].get(l.id, []), l.scale)],
             },
             "coverage": {"hex": int(hex_vals[l.id].notna().sum()), "mun": int(mun_vals[l.id].notna().sum()),
-                         "city": int(cities["vals"][l.id].notna().sum())},
+                         "city": int(cities["vals"][l.id].notna().sum()),
+                         "dis": int(multi[l.id].notna().sum()) if l.id in multi else 0},
             "imputedSections": int(imputed.get(l.id, 0)),
         })
     write_json({
@@ -247,6 +339,8 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
                 "frames": {k: v.crs for k, v in FRAMES.items()}},
         "city": {"sizeKm": 2 * CITY_R / 1000, "areaKm2": round(3 * np.sqrt(3) / 2 * (CITY_R / 1000) ** 2, 3),
                  "count": len(cities["cells"]), "minPop": CITY_MIN_POP, "parents": len(cities["split"])},
+        "districts": {"count": len(dis["geo"]), "named": int(dis["geo"].name.notna().sum()),
+                      "municipalities": int(dis["geo"].CUMUN.nunique()), "all": int(len(dis["vals"]))},
         "totals": {
             "population": int(padron["2025"].dropna().sum()),
             "municipalities": int(mun_vals.index.size),
@@ -254,7 +348,7 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
             "unmatchedPadronCodes": unmatched,
         },
         "lenses": lenses,
-        "sources": [manifest[s] for s in [*SOURCES, dem.DEM_ID] if s in manifest],
+        "sources": [manifest[s] for s in [*SOURCES, dem.DEM_ID, osm.OSM_ID] if s in manifest],
     }, OUT / "meta.json")
 
 

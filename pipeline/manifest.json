@@ -70,5 +70,17 @@
     "publisher": "INE",
     "title_es": "Cartografía digitalizada de secciones censales a 1 de enero de 2025",
     "title_en": "Census-section boundaries at 1 January 2025"
+  },
+  {
+    "id": "osm_districts",
+    "url": "https://overpass-api.de/api/interpreter (admin_level=9 boundaries in Spain: centres, then shapes)",
+    "page": "https://www.openstreetmap.org/copyright",
+    "retrieved": "2026-11-30",
+    "bytes": 9392006,
+    "sha256": "48815637449ed0d853616e347e037778519face95f1f305b97561a5ddf64977f",
+    "license": "ODbL 1.0, © OpenStreetMap contributors",
+    "publisher": "OpenStreetMap",
+    "title_es": "Nombres de distritos: límites administrativos de nivel 9 de OpenStreetMap",
+    "title_en": "District names: OpenStreetMap level-9 administrative boundaries"
   }
 ]

@@ -53,7 +53,7 @@ export function setupSearch(input: HTMLInputElement, list: HTMLUListElement, ctx
     const lang = getLang();
     list.innerHTML = results.length
       ? results.map((p, i) => `<li role="option" id="opt-${i}" aria-selected="${i === idx}" data-code="${p.code}">
-          <span>${esc(p.name)}</span><span class="muted">${esc(ctx.placesFile.provinces[p.prov] ?? "")}</span></li>`).join("")
+          <span>${esc(p.name)}</span><span class="muted">${esc(p.parent ? (ctx.placeByCode.get(p.parent)?.name ?? "") : (ctx.placesFile.provinces[p.prov] ?? ""))}</span></li>`).join("")
       : `<li class="muted">${esc(t("search.none", lang))}</li>`;
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
@@ -61,7 +61,7 @@ export function setupSearch(input: HTMLInputElement, list: HTMLUListElement, ctx
   };
   const pick = (code: string) => { close(); input.value = ""; input.blur(); onPick(code); };
   input.addEventListener("input", () => {
-    results = searchPlaces(input.value, ctx.places);
+    results = searchPlaces(input.value, ctx.searchable);
     idx = results.length ? 0 : -1;
     if (input.value.trim()) draw(); else close();
   });

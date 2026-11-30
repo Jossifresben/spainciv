@@ -29,6 +29,15 @@ export function makePlaces(rows: PlaceRow[]): Place[] {
   }));
 }
 
+/** Named districts as searchable places: [code7, name, municipality, …]; unnamed ones are left out. */
+export function makeDistrictPlaces(rows: PlaceRow[]): Place[] {
+  return rows
+    .filter((r) => typeof r[1] === "string" && r[1])
+    .map(([code, name, mun, lon, lat, minx, miny, maxx, maxy, pop]) => ({
+      code, name, prov: mun.slice(0, 2), parent: mun, lon, lat, bbox: [minx, miny, maxx, maxy], pop, keys: keysFor(name),
+    }));
+}
+
 function score(p: Place, q: string): number {
   let best = 3;
   for (const k of p.keys) {

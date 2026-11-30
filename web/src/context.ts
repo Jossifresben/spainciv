@@ -1,4 +1,5 @@
-import type { Lens, Meta, Place, PlacesFile, Props } from "./types";
+import { t } from "./i18n";
+import type { Lang, Lens, Meta, Place, PlaceRow, PlacesFile, Props } from "./types";
 
 /** Everything the UI reads, loaded once. Municipal data arrives later (lazily). */
 export interface Ctx {
@@ -11,6 +12,11 @@ export interface Ctx {
   hexValues: Map<string, (number | null)[]>;
   muns: LayerData | null;
   cities: LayerData | null;
+  districts: LayerData | null;
+  /** every mapped district (named or not), by 7-digit code, from places.json */
+  districtRows: Map<string, PlaceRow>;
+  /** municipalities plus named districts, for the search box */
+  searchable: Place[];
 }
 
 /** A lazily loaded layer (municipalities or city hexagons), keyed by code or id. */
@@ -47,6 +53,14 @@ export function rankOf(v: number, sortedDesc: number[]): number {
     else hi = mid;
   }
   return lo + 1;
+}
+
+/** "Arganzuela", or "Madrid, distrito 3" for a district without an OSM name. */
+export function districtName(ctx: Ctx, code: string, lang: Lang): string {
+  const row = ctx.districtRows.get(code);
+  if (row?.[1]) return row[1];
+  const mun = ctx.placeByCode.get(code.slice(0, 5))?.name ?? code.slice(0, 5);
+  return t("card.disUnnamed", lang, { mun, d: Number(code.slice(5)) });
 }
 
 /** "INE · 2025", "Copernicus · 2021": who publishes a lens's data, and its year. */

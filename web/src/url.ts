@@ -10,7 +10,7 @@ export interface UrlState {
 const LANGS = new Set(["es", "en"]);
 const VIEWS = new Set(["auto", "hex", "mun"]);
 const LENS_RE = /^[a-z0-9]{2,20}$/;
-const PLACE_RE = /^(\d{5}|[PC]c?-?\d+_-?\d+)$/;
+const PLACE_RE = /^(\d{5}|\d{7}|[PC]c?-?\d+_-?\d+)$/;
 
 export function readState(search: string): UrlState {
   const p = new URLSearchParams(search);

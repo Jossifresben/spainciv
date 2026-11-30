@@ -53,7 +53,12 @@ export function fillColorExpression(lens: Lens, domain: Domain): unknown[] {
 
 /** Cross-fade two colour expressions over a zoom range (both stay data-driven). */
 export function zoomBlend(a: unknown[], b: unknown[], z0: number, z1: number): unknown[] {
-  return ["interpolate", ["linear"], ["zoom"], z0, a, z1, b];
+  return zoomStops([[z0, a], [z1, b]]);
+}
+
+/** Interpolate colour expressions across ascending zoom stops: [[zoom, expression], …]. */
+export function zoomStops(pairs: [number, unknown[]][]): unknown[] {
+  return ["interpolate", ["linear"], ["zoom"], ...pairs.flat()];
 }
 
 /** Count of non-null values per bin across the (clamped) domain. */

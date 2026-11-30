@@ -172,7 +172,8 @@ def _fill_small(terms: pd.DataFrame, zones: gpd.GeoDataFrame, tiles: list[Path])
     empty = terms[(terms.lens == "elevation") & (terms.den <= 0)].key
     if empty.empty:
         return terms
-    pts = zones.set_index("key").loc[empty].geometry.representative_point()
+    pts = zones.set_index("key").loc[empty].geometry.make_valid().representative_point()
+    pts = pts[~pts.is_empty]
     found = {}
     for path in tiles:
         with rasterio.open(path) as src:

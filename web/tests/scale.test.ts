@@ -4,7 +4,7 @@ import type { Lens } from "../src/types";
 
 const lens = (scale: Lens["scale"]): Lens => ({
   id: "v", group: "people", unit: "pct", scale, decimals: 1, level: "sec", year: 2024, sources: [],
-  national: 0, domain: { hex: [0, 1], mun: [0, 1], city: [0, 1] }, coverage: { hex: 1, mun: 1, city: 1 }, imputedSections: 0,
+  national: 0, domain: { hex: [0, 1], mun: [0, 1], city: [0, 1], dis: [0, 1] }, coverage: { hex: 1, mun: 1, city: 1, dis: 1 }, imputedSections: 0,
 });
 
 describe("scaleT", () => {

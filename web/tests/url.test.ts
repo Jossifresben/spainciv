@@ -9,7 +9,8 @@ describe("URL state", () => {
   it("ignores unknown or invalid values", () => {
     expect(readState("?lang=fr&view=3d&lens=income&x=1")).toEqual({ lens: "income" });
   });
-  it("accepts hexagon ids as places", () => {
+  it("accepts hexagon and district ids as places", () => {
+    expect(readState("?place=2807902").place).toBe("2807902");
     expect(readState("?place=P312_-5").place).toBe("P312_-5");
     expect(readState("?place=Pc-41_-60").place).toBe("Pc-41_-60"); // city hexagon
     expect(readState("?place=<script>").place).toBeUndefined();

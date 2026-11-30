@@ -1,4 +1,4 @@
-import { esc, placeLine, rankOf, sourceLabel, type Ctx } from "./context";
+import { districtName, esc, placeLine, rankOf, sourceLabel, type Ctx } from "./context";
 import { formatInt, formatNumber, formatValue } from "./format";
 import { t } from "./i18n";
 import { groupLenses, profileRows } from "./profile";
@@ -8,6 +8,7 @@ import type { Kind, Lang, Lens, Props, Selection } from "./types";
 export interface CardHandlers {
   onLens: (id: string) => void;
   onPlace: (code: string) => void;
+  onDistrict: (code: string) => void;
   onClose: () => void;
 }
 
@@ -22,6 +23,15 @@ export interface Subject {
 /** Resolve the selection (or Spain, when sel is null) to the props and names the panel needs. */
 export function subjectOf(ctx: Ctx, sel: Selection | null, lang: Lang): Subject | null {
   if (!sel) return null;
+  if (sel.kind === "dis") {
+    const mun = ctx.placeByCode.get(sel.key.slice(0, 5));
+    return {
+      kind: "dis",
+      props: ctx.districts?.props.get(sel.key) ?? null,
+      name: districtName(ctx, sel.key, lang),
+      kicker: t("card.disKicker", lang, { d: Number(sel.key.slice(5)), mun: mun?.name ?? "" }),
+    };
+  }
   if (sel.kind !== "mun") {
     const city = sel.kind === "city";
     const props = (city ? ctx.cities?.props.get(sel.key) : ctx.hexByKey.get(sel.key)) ?? null;
@@ -74,8 +84,21 @@ export function renderHeadline(el: HTMLElement, ctx: Ctx, sel: Selection | null,
     const sorted = ctx.muns.sorted.get(lens.id)!;
     compare += ` · ${esc(t("card.rank", lang, { r: formatInt(rankOf(v, sorted), lang), n: formatInt(sorted.length, lang) }))}`;
   }
+  if (s.kind === "dis" && v !== null && ctx.districts) {
+    const siblings = [...ctx.districts.props.values()].filter((p) => p.m === sel!.key.slice(0, 5)).map((p) => p[lens.id]);
+    const sorted = siblings.filter((x): x is number => typeof x === "number").sort((a, b) => b - a);
+    const mun = ctx.placeByCode.get(sel!.key.slice(0, 5))?.name ?? "";
+    compare += ` · ${esc(t("card.disRank", lang, { r: formatInt(rankOf(v, sorted), lang), n: formatInt(sorted.length, lang), mun }))}`;
+  }
   let extra = "";
-  if (s.kind !== "mun") {
+  const link = (code: string, attr: "place" | "dis") =>
+    `<button class="link" data-${attr}="${esc(code)}">${esc(attr === "dis" ? districtName(ctx, code, lang) : (ctx.placeByCode.get(code)?.name ?? code))}</button>`;
+  if (s.kind === "dis") {
+    extra = `<p class="card-meta">${esc(t("card.land", lang))}: ${esc(formatNumber(Number(p.land), 1, lang))} km² · ${link(sel!.key.slice(0, 5), "place")}</p>`;
+  } else if (s.kind === "mun") {
+    const own = [...ctx.districtRows.keys()].filter((c) => c.startsWith(sel!.key));
+    if (own.length > 1) extra = `<div class="covers"><span>${esc(t("card.districts", lang))}:</span> ${own.map((c) => link(c, "dis")).join(" · ")}</div>`;
+  } else {
     const parts = String(p.m || "").split(",").filter(Boolean).map((x) => x.split(":"));
     extra = `<p class="card-meta">${esc(t("card.land", lang))}: ${esc(formatNumber(Number(p.land), 0, lang))} km²</p>
       ${parts.length ? `<div class="covers"><span>${esc(t("card.hexCovers", lang))}:</span> ${parts
@@ -84,7 +107,8 @@ export function renderHeadline(el: HTMLElement, ctx: Ctx, sel: Selection | null,
           return pl ? `<button class="link" data-place="${esc(code)}">${esc(pl.name)}</button> <span class="share">${esc(formatNumber(Number(share) * 100, 0, lang))}%</span>` : "";
         })
         .filter(Boolean)
-        .join(", ")}</div>` : ""}`;
+        .join(", ")}</div>` : ""}
+      ${s.kind === "city" && p.dd ? `<p class="card-meta">${esc(t("card.district", lang))}: ${link(String(p.dd), "dis")}</p>` : ""}`;
   }
   el.innerHTML = `${close}
     <div class="card-kicker">${esc(s.kicker)}</div>
@@ -95,6 +119,7 @@ export function renderHeadline(el: HTMLElement, ctx: Ctx, sel: Selection | null,
     ${extra}`;
   el.querySelector(".card-close")?.addEventListener("click", h.onClose);
   el.querySelectorAll<HTMLElement>("[data-place]").forEach((b) => b.addEventListener("click", () => h.onPlace(b.dataset.place!)));
+  el.querySelectorAll<HTMLElement>("[data-dis]").forEach((b) => b.addEventListener("click", () => h.onDistrict(b.dataset.dis!)));
 }
 
 function sourceLine(ctx: Ctx, lens: Lens, lang: Lang): string {
@@ -128,7 +153,8 @@ export function renderProfile(el: HTMLElement, ctx: Ctx, sel: Selection | null, 
         <td class="num">${esc(formatValue(r.value, l, lang))}</td>${strip}</tr>`;
     }).join("")}</tbody></table>`).join("");
   el.innerHTML = `<h3>${esc(t("profile.title", lang))}</h3>${key}${groups}
-    ${s && s.kind !== "mun" ? `<p class="card-note">${esc(t("card.hexNote", lang))}</p>` : ""}
+    ${s?.kind === "hex" || s?.kind === "city" ? `<p class="card-note">${esc(t("card.hexNote", lang))}</p>` : ""}
+    ${s?.kind === "dis" ? `<p class="card-note">${esc(t("card.disNote", lang))}</p>` : ""}
     ${sourceLine(ctx, lens, lang)}`;
   el.querySelectorAll<HTMLElement>("tr[data-lens]").forEach((tr) => {
     const go = () => h.onLens(tr.dataset.lens!);

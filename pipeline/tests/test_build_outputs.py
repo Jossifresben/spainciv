@@ -124,3 +124,31 @@ def test_terrain_lenses_are_plausible(meta, muns):
     assert by_code["41091"]["elevation"] <= 40  # Sevilla
     assert by_code["41091"]["slope"] < by_code["38026"]["slope"]  # Sevilla is flatter than La Orotava
     assert any(s["id"] == "copernicus_dem_glo90" for s in meta["sources"])
+
+
+@pytest.fixture(scope="module")
+def districts():
+    return json.loads((DATA / "districts.geojson").read_text())["features"]
+
+
+def test_madrid_districts_are_named_from_osm(districts):
+    mad = {f["properties"]["c"]: f["properties"]["n"] for f in districts if f["properties"]["m"] == "28079"}
+    assert len(mad) == 21 and all(mad.values())
+    assert mad["2807902"] == "Arganzuela" and mad["2807907"] == "Chamberí"
+
+
+def test_district_populations_add_up_to_their_municipality(districts, muns):
+    from collections import defaultdict
+
+    total, count = defaultdict(float), defaultdict(int)
+    for f in districts:
+        total[f["properties"]["m"]] += f["properties"]["pop"] or 0
+        count[f["properties"]["m"]] += 1
+    pop = {f["properties"]["c"]: f["properties"]["pop"] for f in muns}
+    off = [m for m in total if pop[m] and abs(total[m] - pop[m]) > count[m]]
+    assert len(off) <= 1  # 07065: a 0.4 km2 enclave district lost its shape in simplification
+
+
+def test_districts_have_no_population_change(meta):
+    cov = {l["id"]: l["coverage"]["dis"] for l in meta["lenses"]}
+    assert cov["change"] == 0 and cov["income"] == meta["districts"]["count"]

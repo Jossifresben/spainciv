@@ -5,7 +5,7 @@ import type { Lens } from "../src/types";
 
 const mk = (id: string, group: Lens["group"], national: number | null = 50): Lens => ({
   id, group, unit: "pct", scale: "linear", decimals: 1, level: "sec", year: 2024, sources: [],
-  national, domain: { hex: [0, 100], mun: [0, 200], city: [0, 50] }, coverage: { hex: 1, mun: 1, city: 1 }, imputedSections: 0,
+  national, domain: { hex: [0, 100], mun: [0, 200], city: [0, 50], dis: [0, 50] }, coverage: { hex: 1, mun: 1, city: 1, dis: 1 }, imputedSections: 0,
 });
 
 describe("groupLenses", () => {

@@ -2,8 +2,8 @@ export type Lang = "es" | "en";
 export type View = "auto" | "hex" | "mun";
 export type Scale = "log" | "linear" | "diverging";
 export type Domain = [number, number];
-/** Map layers: big hexagons, municipalities, and the ~1 km2 city hexagons. */
-export type Kind = "hex" | "mun" | "city";
+/** Map layers: big hexagons, municipalities, census districts, and the ~1 km2 city hexagons. */
+export type Kind = "hex" | "mun" | "dis" | "city";
 
 export interface Lens {
   id: string;
@@ -37,6 +37,7 @@ export interface Meta {
   generated: string;
   hex: { sizeKm: number; areaKm2: number; count: number; frames: Record<string, string> };
   city: { sizeKm: number; areaKm2: number; count: number; minPop: number; parents: number };
+  districts: { count: number; named: number; municipalities: number; all: number };
   totals: { population: number; municipalities: number; sections: number; unmatchedPadronCodes: string[] };
   lenses: Lens[];
   sources: Source[];
@@ -54,6 +55,8 @@ export interface Place {
   bbox: [number, number, number, number];
   pop: number | null;
   keys: string[];
+  /** set for districts: the municipality code they belong to */
+  parent?: string;
 }
 
 export interface PlacesFile {
@@ -61,12 +64,14 @@ export interface PlacesFile {
   provinceCa: Record<string, string>;
   communities: Record<string, string>;
   places: PlaceRow[];
+  /** census districts of multi-district municipalities: [code7, name | null, municipality, lon, lat, bbox…, pop] */
+  districts: PlaceRow[];
 }
 
 export type Props = Record<string, string | number | null>;
 
 export interface Selection {
   kind: Kind;
-  /** municipality code, hexagon id or city hexagon id */
+  /** municipality code (5 digits), district code (7), hexagon id or city hexagon id */
   key: string;
 }

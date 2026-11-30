@@ -103,7 +103,12 @@ def municipal_adrh_terms(adrh: pd.DataFrame) -> pd.DataFrame:
 
 def municipal_values(adrh: pd.DataFrame) -> pd.DataFrame:
     """Published municipal values for section lenses: DataFrame[mun, lens, value]."""
-    mun = _wide(adrh, "mun")
+    return published_values(adrh, "mun").rename(columns={"code": "mun"})
+
+
+def published_values(adrh: pd.DataFrame, level: str) -> pd.DataFrame:
+    """Published values for section lenses at 'mun' or 'dis' level: DataFrame[code, lens, value]."""
+    mun = _wide(adrh, level)
     out = []
     for lens in LENSES:
         if lens.level != "sec":
@@ -111,7 +116,7 @@ def municipal_values(adrh: pd.DataFrame) -> pd.DataFrame:
         v = mun[lens.indicator]
         if lens.complement:
             v = 100.0 - v
-        out.append(pd.DataFrame({"mun": mun.index, "lens": lens.id, "value": v.values}))
+        out.append(pd.DataFrame({"code": mun.index, "lens": lens.id, "value": v.values}))
     df = pd.concat(out, ignore_index=True)
     return df[df.value.notna()].reset_index(drop=True)
 

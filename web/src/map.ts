@@ -5,7 +5,7 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { baseStyle, FIRST_LABEL_LAYER, LABEL_LAYERS, labelField, PILL, pillImage } from "./basemap";
-import { fillColorExpression, zoomBlend } from "./scale";
+import { fillColorExpression, zoomStops } from "./scale";
 import type { Domain, Kind, Lang, Lens, Props, Selection, View } from "./types";
 
 setWorkerUrl(workerUrl);
@@ -21,10 +21,14 @@ const FILL = 0.94;
 const Z0 = 7.4; // hexagons start fading out
 const Z1 = 8.2; // municipalities fully in
 const ZMID = (Z0 + Z1) / 2;
-const ZC0 = 9.0; // city hexagons start fading in
-const ZC1 = 9.8; // city hexagons fully in
+const ZD0 = 8.8; // census districts start fading in (municipalities with several)
+const ZD1 = 9.4;
+const ZDMID = (ZD0 + ZD1) / 2;
+const ZC0 = 10.0; // city hexagons start fading in
+const ZC1 = 10.8; // city hexagons fully in
 const ZCMID = (ZC0 + ZC1) / 2;
-const SOURCE: Record<Kind, string> = { hex: "hexes", mun: "muns", city: "cities" };
+const SOURCE: Record<Kind, string> = { hex: "hexes", mun: "muns", dis: "districts", city: "cities" };
+const BORDER_OPACITY = 0.55;
 
 /** Open terrain tiles (terrarium-encoded) for the shaded relief; no key needed. */
 const RELIEF_TILES = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
@@ -54,6 +58,7 @@ export class AtlasMap {
   private view: View = "auto";
   private munsLoaded = false;
   private citiesLoaded = false;
+  private districtsLoaded = false;
   private range: [number, number] | null = null;
   private hovered: { kind: Kind; id: number } | null = null;
   private lastActive: Kind = "hex";
@@ -141,7 +146,7 @@ export class AtlasMap {
     if (this.munsLoaded) return;
     const m = this.map;
     m.addSource("muns", { type: "geojson", data });
-    const under = m.getLayer("city-fill") ? "city-fill" : "relief";
+    const under = this.firstLayer("dis-fill", "city-fill");
     m.addLayer({ id: "mun-fill", type: "fill", source: "muns", paint: { "fill-color": "#e1e0d9", "fill-opacity": 0 } }, under);
     m.addLayer({ id: "mun-nodata", type: "fill", source: "muns", filter: ["boolean", false], paint: { "fill-pattern": "hatch", "fill-opacity": 0 } }, under);
     m.addLayer({
@@ -175,11 +180,66 @@ export class AtlasMap {
     this.checkActive();
   }
 
-  /** The feature under a point: a city hexagon where there is one, else the layer underneath. */
+  /** Census districts of municipalities with several, with name chips for the named ones. */
+  setDistricts(data: FC, labels: FC): void {
+    if (this.districtsLoaded) return;
+    const m = this.map;
+    m.addSource("districts", { type: "geojson", data });
+    m.addSource("district-labels", { type: "geojson", data: labels });
+    const under = this.firstLayer("city-fill");
+    m.addLayer({ id: "dis-fill", type: "fill", source: "districts", paint: { "fill-color": "#e1e0d9", "fill-opacity": 0 } }, under);
+    m.addLayer({ id: "dis-nodata", type: "fill", source: "districts", filter: ["boolean", false], paint: { "fill-pattern": "hatch", "fill-opacity": 0 } }, under);
+    // Borders stay above the city hexagons, so you can see where each district ends.
+    m.addLayer({
+      id: "dis-border", type: "line", source: "districts", layout: { "line-join": "round" },
+      paint: { "line-color": "#0b0b0b", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.8, 12, 1.6], "line-opacity": 0 },
+    }, "prov-line");
+    m.addLayer(hoverLayer("dis-hover", "districts"), "hex-sel");
+    m.addLayer(selLayer("dis-sel", "districts"), FIRST_LABEL_LAYER);
+    m.addLayer({
+      id: "dis-label", type: "symbol", source: "district-labels", minzoom: ZD0,
+      layout: {
+        "text-field": ["get", "n"], "text-font": ["Noto Sans Italic"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 12, 13],
+        "symbol-sort-key": ["-", 0, ["to-number", ["get", "pop"]]], "text-padding": 3,
+        "icon-image": PILL, "icon-text-fit": "both", "icon-text-fit-padding": [1, 5, 1, 5],
+      },
+      paint: { "text-color": "#33322f", "text-opacity": 0, "icon-opacity": 0 },
+    }, FIRST_LABEL_LAYER);
+    this.districtsLoaded = true;
+    if (this.lens) this.setLens(this.lens);
+    else this.applyOpacity();
+    this.applySelection();
+    this.checkActive();
+  }
+
+  /** The first of these layers that exists, else the relief layer (fills go under it). */
+  private firstLayer(...ids: string[]): string {
+    return ids.find((id) => this.map.getLayer(id)) ?? "relief";
+  }
+
+  private cityOn(): boolean {
+    return this.citiesLoaded && this.view !== "mun";
+  }
+
+  /** Districts show unless in Hexagons view, or for a lens with no district data (population change). */
+  private disOn(): boolean {
+    return this.districtsLoaded && this.view !== "hex" && (this.lens?.coverage.dis ?? 0) > 0;
+  }
+
+  /** The layers that can be under a point at this zoom, topmost first. */
+  private stack(): Kind[] {
+    const z = this.map.getZoom();
+    const kinds: Kind[] = [];
+    if (this.cityOn() && z >= ZCMID) kinds.push("city");
+    if (this.disOn() && z >= ZDMID) kinds.push("dis");
+    kinds.push(this.baseActive());
+    return kinds;
+  }
+
+  /** The feature under a point: the topmost layer that has one there. */
   private featureAt(point: { x: number; y: number }): { kind: Kind; props: Props; id: number } | null {
-    const top = this.active();
-    const kinds: Kind[] = top === "city" ? ["city", this.baseActive()] : [top];
-    for (const kind of kinds) {
+    for (const kind of this.stack()) {
       const layer = `${kind}-fill`;
       if (!this.map.getLayer(layer)) continue;
       const f = this.map.queryRenderedFeatures([point.x, point.y], { layers: [layer] })[0];
@@ -193,7 +253,7 @@ export class AtlasMap {
     m.on("click", (e) => {
       const f = this.featureAt(e.point);
       if (!f) return this.o.onSelect(null, null);
-      this.o.onSelect({ kind: f.kind, key: String(f.kind === "mun" ? f.props.c : f.props.h) }, f.props);
+      this.o.onSelect({ kind: f.kind, key: String(f.kind === "mun" || f.kind === "dis" ? f.props.c : f.props.h) }, f.props);
     });
     m.on("mousemove", (e) => {
       const f = this.featureAt(e.point);
@@ -224,10 +284,9 @@ export class AtlasMap {
     }
   }
 
-  /** The layer the legend and clicks follow at the current zoom. */
+  /** The layer the legend and the colour scale follow at the current zoom. */
   active(): Kind {
-    if (this.citiesLoaded && this.view !== "mun" && this.map.getZoom() >= ZCMID) return "city";
-    return this.baseActive();
+    return this.stack()[0];
   }
 
   /** Big hexagons or municipalities: what lies under the city hexagons. */
@@ -241,23 +300,31 @@ export class AtlasMap {
     this.lens = lens;
     const m = this.map;
     const nodata: ExpressionSpecification = ["==", ["get", lens.id], null];
-    // Where city hexagons show, everything on screen switches to their colour scale, so one legend fits all.
-    const blend = this.citiesLoaded && this.view !== "mun";
-    const color = (own: Domain) => (blend
-      ? zoomBlend(fillColorExpression(lens, own), fillColorExpression(lens, lens.domain.city), ZC0, ZC1)
-      : fillColorExpression(lens, own)) as ExpressionSpecification;
-    m.setPaintProperty("hex-fill", "fill-color", color(lens.domain.hex));
-    m.setFilter("hex-nodata", nodata);
-    if (this.munsLoaded) {
-      m.setPaintProperty("mun-fill", "fill-color", color(lens.domain.mun));
-      m.setFilter("mun-nodata", nodata);
-    }
-    if (this.citiesLoaded) {
-      m.setPaintProperty("city-fill", "fill-color", fillColorExpression(lens, lens.domain.city) as ExpressionSpecification);
-      m.setFilter("city-nodata", nodata);
+    for (const [kind, loaded] of [["hex", true], ["mun", this.munsLoaded], ["dis", this.districtsLoaded], ["city", this.citiesLoaded]] as const) {
+      if (!loaded) continue;
+      m.setPaintProperty(`${kind}-fill`, "fill-color", this.colorOf(lens, kind));
+      m.setFilter(`${kind}-nodata`, nodata);
     }
     this.range = null;
     this.applyOpacity();
+  }
+
+  /**
+   * A layer's colour: its own scale, cross-fading to the scale of each finer layer that appears above it
+   * (districts at 8.8-9.4, city hexagons at 10-10.8), so everything on screen reads with one legend.
+   */
+  private colorOf(lens: Lens, own: Kind): ExpressionSpecification {
+    const steps: [number, number, Kind][] = [];
+    if (own === "mun" && this.disOn()) steps.push([ZD0, ZD1, "dis"]);
+    if (own !== "city" && this.cityOn()) steps.push([ZC0, ZC1, "city"]);
+    const expr = (k: Kind) => fillColorExpression(lens, lens.domain[k] as Domain);
+    if (!steps.length) return expr(own) as ExpressionSpecification;
+    const pairs: [number, unknown[]][] = [[steps[0][0], expr(own)]];
+    steps.forEach(([, z1, k], i) => {
+      pairs.push([z1, expr(k)]);
+      if (steps[i + 1]) pairs.push([steps[i + 1][0], expr(k)]);
+    });
+    return zoomStops(pairs) as ExpressionSpecification;
   }
 
   setView(view: View): void {
@@ -312,6 +379,7 @@ export class AtlasMap {
     this.map.setFilter("hex-sel", s?.kind === "hex" ? ["==", ["get", "h"], s.key] : ["boolean", false]);
     if (this.munsLoaded) this.map.setFilter("mun-sel", s?.kind === "mun" ? ["==", ["get", "c"], s.key] : ["boolean", false]);
     if (this.citiesLoaded) this.map.setFilter("city-sel", s?.kind === "city" ? ["==", ["get", "h"], s.key] : ["boolean", false]);
+    if (this.districtsLoaded) this.map.setFilter("dis-sel", s?.kind === "dis" ? ["==", ["get", "c"], s.key] : ["boolean", false]);
   }
 
   fitBbox(bbox: [number, number, number, number], maxZoom = 10.5): void {
@@ -326,7 +394,8 @@ export class AtlasMap {
   private base(kind: Kind): Base {
     const fadeOut: Base = { z0: Z0, z1: Z1, from: 1, to: 0 };
     const fadeIn: Base = { z0: Z0, z1: Z1, from: 0, to: 1 };
-    if (kind === "city") return this.citiesLoaded && this.view !== "mun" ? { z0: ZC0, z1: ZC1, from: 0, to: 1 } : 0;
+    if (kind === "city") return this.cityOn() ? { z0: ZC0, z1: ZC1, from: 0, to: 1 } : 0;
+    if (kind === "dis") return this.disOn() ? { z0: ZD0, z1: ZD1, from: 0, to: 1 } : 0;
     if (this.view === "auto") return this.munsLoaded ? (kind === "hex" ? fadeOut : fadeIn) : kind === "hex" ? 1 : 0;
     if (this.view === "mun" && !this.munsLoaded) return kind === "hex" ? 1 : 0;
     return this.view === kind ? 1 : 0;
@@ -348,17 +417,27 @@ export class AtlasMap {
 
   private applyOpacity(): void {
     const m = this.map;
-    m.setPaintProperty("hex-fill", "fill-opacity", this.opacity("hex", FILL, true));
-    m.setPaintProperty("hex-nodata", "fill-opacity", this.opacity("hex", FILL, false));
-    m.setPaintProperty("hex-gap", "line-opacity", this.opacity("hex", 1, false));
-    if (!this.munsLoaded) return;
-    m.setPaintProperty("mun-fill", "fill-opacity", this.opacity("mun", FILL, true));
-    m.setPaintProperty("mun-nodata", "fill-opacity", this.opacity("mun", FILL, false));
-    m.setPaintProperty("mun-line", "line-opacity", this.opacity("mun", 1, false));
-    if (!this.citiesLoaded) return;
-    m.setPaintProperty("city-fill", "fill-opacity", this.opacity("city", FILL, true));
-    m.setPaintProperty("city-nodata", "fill-opacity", this.opacity("city", FILL, false));
-    m.setPaintProperty("city-gap", "line-opacity", this.opacity("city", 1, false));
+    const set = (id: string, prop: Parameters<MLMap["setPaintProperty"]>[1], v: ExpressionSpecification | number) => {
+      if (m.getLayer(id)) m.setPaintProperty(id, prop, v);
+    };
+    set("hex-fill", "fill-opacity", this.opacity("hex", FILL, true));
+    set("hex-nodata", "fill-opacity", this.opacity("hex", FILL, false));
+    set("hex-gap", "line-opacity", this.opacity("hex", 1, false));
+    set("mun-fill", "fill-opacity", this.opacity("mun", FILL, true));
+    set("mun-nodata", "fill-opacity", this.opacity("mun", FILL, false));
+    set("mun-line", "line-opacity", this.opacity("mun", 1, false));
+    set("dis-fill", "fill-opacity", this.opacity("dis", FILL, true));
+    set("dis-nodata", "fill-opacity", this.opacity("dis", FILL, false));
+    set("city-fill", "fill-opacity", this.opacity("city", FILL, true));
+    set("city-nodata", "fill-opacity", this.opacity("city", FILL, false));
+    set("city-gap", "line-opacity", this.opacity("city", 1, false));
+    // District borders and names show wherever districts are relevant, even for a lens they have no data for.
+    const showDis = this.districtsLoaded && this.view !== "hex";
+    const ramp = (peak: number): ExpressionSpecification | number =>
+      showDis ? (["interpolate", ["linear"], ["zoom"], ZD0, 0, ZD1, peak] as ExpressionSpecification) : 0;
+    set("dis-border", "line-opacity", ramp(BORDER_OPACITY));
+    set("dis-label", "text-opacity", ramp(1));
+    set("dis-label", "icon-opacity", ramp(1));
   }
 }
 

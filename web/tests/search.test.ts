@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlaces, normalize, searchPlaces } from "../src/search";
+import { makeDistrictPlaces, makePlaces, normalize, searchPlaces } from "../src/search";
 import type { PlaceRow } from "../src/types";
 
 const row = (code: string, name: string, pop: number): PlaceRow => [code, name, code.slice(0, 2), 0, 0, 0, 0, 0, 0, pop];
@@ -41,5 +41,18 @@ describe("searchPlaces", () => {
   it("returns nothing for an empty query and respects the limit", () => {
     expect(searchPlaces("  ", places)).toEqual([]);
     expect(searchPlaces("a", places, 2)).toHaveLength(2);
+  });
+});
+
+describe("district search", () => {
+  it("finds named districts and remembers their municipality", () => {
+    const rows = [
+      ["2807902", "Arganzuela", "28079", -3.7, 40.4, -3.72, 40.39, -3.68, 40.41, 160028],
+      ["2807903", null, "28079", -3.68, 40.41, -3.7, 40.4, -3.66, 40.42, 121487],
+    ] as never;
+    const d = makeDistrictPlaces(rows);
+    expect(d.map((p) => p.code)).toEqual(["2807902"]);
+    expect(d[0].parent).toBe("28079");
+    expect(searchPlaces("arganz", d)[0].name).toBe("Arganzuela");
   });
 });

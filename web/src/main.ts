@@ -1,13 +1,13 @@
 import "./styles.css";
 import { renderHeadline, renderProfile, subjectOf } from "./card";
-import { buildLayerData, esc, sourceLabel, type Ctx } from "./context";
+import { buildLayerData, districtName, esc, sourceLabel, type Ctx } from "./context";
 import { formatValue } from "./format";
 import { detectLang, t, type Key } from "./i18n";
 import { CanaryInset } from "./inset";
 import { renderLegend } from "./legend";
 import { AtlasMap, CANARIAS, CEUTA_MELILLA, PENINSULA } from "./map";
 import { renderLensSelect, renderRanking, renderViewSeg, setupSearch } from "./panel";
-import { makePlaces } from "./search";
+import { makeDistrictPlaces, makePlaces } from "./search";
 import type { Kind, Lang, Meta, PlacesFile, Props, Selection, View } from "./types";
 import { readState, writeState } from "./url";
 
@@ -54,6 +54,9 @@ async function boot(): Promise<void> {
     hexValues: new Map(meta.lenses.map((l) => [l.id, hexes.features.map((f) => f.properties[l.id] as number | null)])),
     muns: null,
     cities: null,
+    districts: null,
+    districtRows: new Map((placesFile.districts ?? []).map((r) => [r[0], r])),
+    searchable: [...places, ...makeDistrictPlaces(placesFile.districts ?? [])],
   };
   const lens = () => ctx.lenses.get(state.lens)!;
 
@@ -88,7 +91,7 @@ async function boot(): Promise<void> {
 
   function drawLegend(): void {
     const kind = atlas.active();
-    const layer = kind === "mun" ? ctx.muns : kind === "city" ? ctx.cities : null;
+    const layer = kind === "mun" ? ctx.muns : kind === "city" ? ctx.cities : kind === "dis" ? ctx.districts : null;
     const values = layer ? layer.values.get(state.lens)! : ctx.hexValues.get(state.lens)!;
     const s = subjectOf(ctx, state.sel, state.lang);
     const v = s?.props?.[state.lens];
@@ -100,6 +103,7 @@ async function boot(): Promise<void> {
     onLens: setLens,
     onPlace: (code: string) => select({ kind: "mun", key: code }, true),
     onClose: () => select(null, false),
+    onDistrict: (code: string) => select({ kind: "dis", key: code }, true),
   };
 
   /** Headline, extremes (only for Spain), profile and the legend's place marker. */
@@ -156,7 +160,11 @@ async function boot(): Promise<void> {
   function select(sel: Selection | null, fly: boolean): void {
     state.sel = sel;
     atlas.select(sel);
-    if (sel?.kind === "mun") {
+    if (sel?.kind === "dis") {
+      void ensureDistricts().then(drawSelection);
+      const r = ctx.districtRows.get(sel.key);
+      if (fly && r) atlas.fitBbox([r[5], r[6], r[7], r[8]], 12);
+    } else if (sel?.kind === "mun") {
       void ensureMuns().then(drawSelection);
       const p = ctx.placeByCode.get(sel.key);
       if (fly && p) atlas.fitBbox(p.bbox);
@@ -184,6 +192,23 @@ async function boot(): Promise<void> {
     return munsPromise;
   }
 
+  let districtsPromise: Promise<void> | null = null;
+  /** Census districts load the first time the map zooms into a city (or a link or search names one). */
+  function ensureDistricts(): Promise<void> {
+    districtsPromise ??= getJSON<FC>("data/districts.geojson").then((fc) => {
+      ctx.districts = buildLayerData(fc.features, meta.lenses, "c");
+      const labels = {
+        type: "FeatureCollection",
+        features: [...ctx.districtRows.values()].filter((r) => r[1]).map((r) => ({
+          type: "Feature", properties: { n: r[1], pop: r[9] ?? 0 }, geometry: { type: "Point", coordinates: [r[3], r[4]] },
+        })),
+      };
+      atlas.setDistricts(fc as never, labels as never);
+      drawSelection();
+    });
+    return districtsPromise;
+  }
+
   let cityFeatures: FC["features"] = [];
   let citiesPromise: Promise<void> | null = null;
   /** City hexagons load the first time the map zooms in close (or a link names one). */
@@ -201,7 +226,9 @@ async function boot(): Promise<void> {
     const tip = $("tooltip");
     if (!props || isMobile()) { tip.hidden = true; return; }
     const first = String(props.m || "").split(",")[0]?.split(":")[0];
-    const name = kind === "mun" ? String(props.n) : (ctx.placeByCode.get(first)?.name ?? "—");
+    const name = kind === "mun" ? String(props.n)
+      : kind === "dis" ? districtName(ctx, String(props.c), state.lang)
+      : (ctx.placeByCode.get(first)?.name ?? "—");
     tip.innerHTML = `<strong>${esc(name)}</strong>${kind !== "mun" ? ` <span class="muted">⬡</span>` : ""}<br>${esc(formatValue(props[state.lens] as number | null, lens(), state.lang))}`;
     tip.hidden = false;
     const box = $("map").getBoundingClientRect();
@@ -216,7 +243,7 @@ async function boot(): Promise<void> {
   $("nav-ceutamelilla").addEventListener("click", () => atlas.goTo(CEUTA_MELILLA));
   $("sheet-handle").addEventListener("click", () => $("panel").classList.toggle("expanded"));
   setupSearch($<HTMLInputElement>("search"), $<HTMLUListElement>("search-results"), ctx, () => state.lang, (code) =>
-    select({ kind: "mun", key: code }, true),
+    select({ kind: code.length === 7 ? "dis" : "mun", key: code }, true),
   );
 
   drawChrome();
@@ -227,9 +254,17 @@ async function boot(): Promise<void> {
   atlas.setView(state.view);
   void inset.setLens(lens());
   const fly = !sharedView;
-  atlas.map.on("moveend", () => { if (atlas.map.getZoom() >= 8.5 && state.view !== "mun") void ensureCities(); });
-  if (atlas.map.getZoom() >= 8.5 && state.view !== "mun") void ensureCities();
-  if (url.place && /^[PC]c/.test(url.place)) {
+  const loadFiner = () => {
+    const z = atlas.map.getZoom();
+    if (z >= 8.3 && state.view !== "hex") void ensureDistricts();
+    if (z >= 9.5 && state.view !== "mun") void ensureCities();
+  };
+  atlas.map.on("moveend", loadFiner);
+  loadFiner();
+  if (url.place && /^\d{7}$/.test(url.place)) {
+    const key = url.place;
+    void ensureDistricts().then(() => { if (ctx.districts?.props.has(key)) select({ kind: "dis", key }, fly); });
+  } else if (url.place && /^[PC]c/.test(url.place)) {
     const key = url.place;
     void ensureCities().then(() => { if (ctx.cities?.props.has(key)) select({ kind: "city", key }, fly); });
   } else if (url.place && /^\d{5}$/.test(url.place)) select({ kind: "mun", key: url.place }, fly);

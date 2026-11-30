@@ -20,8 +20,9 @@ SIMPLIFY = "3%"  # Visvalingam, topology-preserving: shared borders stay shared
 
 def load_sections(zip_path: Path) -> gpd.GeoDataFrame:
     shp = extract(zip_path, zip_path.parent.parent.parent / "work" / "secciones_2025")
-    cols = {"CUSEC": "sec", "CUMUN": "mun", "CPRO": "prov", "CCA": "ca", "NMUN": "nmun", "NPRO": "nprov", "NCA": "nca"}
+    cols = {"CUSEC": "sec", "CUMUN": "mun", "CDIS": "dis", "CPRO": "prov", "CCA": "ca", "NMUN": "nmun", "NPRO": "nprov", "NCA": "nca"}
     g = gpd.read_file(shp, engine="pyogrio", columns=list(cols)).rename(columns=cols)
+    g["dist"] = g.mun + g.dis  # 7-digit census district code
     g["frame"] = np.where(g.prov.isin(CANARY_PROVINCES), "C", "P")
     return g
 
@@ -42,7 +43,7 @@ def extract(zip_path: Path, workdir: Path) -> Path:
 
 def in_frame(sections: gpd.GeoDataFrame, frame: str, simplify_m: float = 10.0) -> gpd.GeoDataFrame:
     """Sections of one frame in its equal-area CRS, lightly simplified for fast overlay."""
-    s = sections[sections.frame == frame][["sec", "mun", "geometry"]].to_crs(FRAMES[frame].crs)
+    s = sections[sections.frame == frame][["sec", "mun", "dist", "geometry"]].to_crs(FRAMES[frame].crs)
     s["geometry"] = s.geometry.simplify(simplify_m, preserve_topology=True)
     return s.reset_index(drop=True)
 
@@ -54,18 +55,21 @@ def land_km2(projected: list[gpd.GeoDataFrame], key: str) -> pd.Series:
 
 
 def simplified_layers(shp: Path, outdir: Path) -> dict[str, Path]:
-    """Dissolve sections into municipalities, then derive province and community borders.
+    """Dissolve sections into census districts, simplify, then derive municipalities and borders.
 
-    Borders are taken from the simplified municipalities, so every layer shares
-    the same topology. Output is WGS84 GeoJSON.
+    Municipalities are dissolved from the simplified districts, and province and
+    community borders from the municipalities, so every layer shares the same
+    topology. Output is WGS84 GeoJSON.
     """
     outdir.mkdir(parents=True, exist_ok=True)
+    dis = outdir / "districts_raw.geojson"
     mun = outdir / "municipalities_raw.geojson"
     run = lambda *args: subprocess.run([str(MAPSHAPER), "8gb", *args], check=True, capture_output=True)  # noqa: E731
-    run("-i", str(shp), "-dissolve", "CUMUN", "copy-fields=CPRO,CCA",
+    run("-i", str(shp), "-each", "CDIST=CUMUN+CDIS", "-dissolve", "CDIST", "copy-fields=CUMUN,CDIS,CPRO,CCA",
         "-proj", "wgs84", "-simplify", SIMPLIFY, "keep-shapes",
-        "-o", "format=geojson", "precision=0.0001", str(mun))
-    out = {"mun": mun}
+        "-o", "format=geojson", "precision=0.0001", str(dis))
+    run("-i", str(dis), "-dissolve", "CUMUN", "copy-fields=CPRO,CCA", "-o", "format=geojson", "precision=0.0001", str(mun))
+    out = {"dis": dis, "mun": mun}
     for field, name in (("CPRO", "prov"), ("CCA", "ca")):
         path = outdir / f"{name}_lines.geojson"
         run("-i", str(mun), "-dissolve", field, "-innerlines", "-o", "format=geojson", "precision=0.0001", str(path))

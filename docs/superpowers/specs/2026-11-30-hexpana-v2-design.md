@@ -110,6 +110,50 @@ The project is still for learning and showcase. A visitor should be able to expl
 - To keep one colour scale on screen, the other fills switch to the city domain across the same zoom range (a zoom-interpolated colour). The legend shows the small cells' histogram.
 - Selecting a small cell shows "Hexagon of 1 km²", its main municipality and its profile. Its id goes in the URL like any place.
 
+## Step 1c: districts (approved 2026-11-30: "full district layer")
+
+**Why:** inside a city you want to know where you are (Arganzuela, Chamberí) and to compare its official figures.
+
+**Units.** INE census districts: CUMUN + CDIS, 7 digits. Madrid has 21 (the same as the city council's), Barcelona 10, Valencia 19. Only municipalities with ≥ 2 districts get district polygons (1,068 municipalities). Elsewhere district = municipality.
+
+**Geometry.** Sections are dissolved into districts and simplified. Municipalities are then dissolved *from the districts*, so shared borders are identical.
+
+**Values.**
+- Official ADRH 2024 district rows for every section-based lens (no imputation: a missing value stays missing).
+- Population and density: the Padrón 2025 municipal population spread by section population, as for hexagons, over district land. Disclosed in the card.
+- Terrain: zonal over the district polygons.
+- Population change: **none.** For that lens the district layer is switched off and municipalities stay on.
+- Colour domain over all 10,457 districts; single-district ones take their municipality's values.
+
+**Names.** From OpenStreetMap admin_level 9 boundaries, via the Overpass API.
+- The pipeline caches two files with hashes and adds a manifest entry (ODbL, © OpenStreetMap contributors):
+  - names and centres of all level-9 relations in Spain;
+  - shapes of those without `ref:ine` whose centre lies in a multi-district municipality.
+- An INE district gets an OSM name only when the two are **mutual best matches with IoU ≥ 0.6**. On the 2026-11-30 data that names 137 districts in 28 cities: Madrid 21/21, Barcelona 10/10, Seville 11/11, Bilbao 8/8, Valencia 16/19.
+- Others show as "Madrid, distrito 02". Names are never typed by hand.
+
+**Zoom levels (Auto).**
+
+| Zoom | What shows |
+|---|---|
+| < 7.4 | big hexagons |
+| 7.4 → 8.2 | fade to municipalities |
+| 8.8 → 9.4 | districts fade in over multi-district municipalities |
+| 10.0 → 10.8 | 1 km city hexagons fade in (moved later to make room for districts) |
+
+- Municipalities view: municipalities plus districts.
+- Hexagons view: big hexagons plus city hexagons.
+- Colours: visible fills blend to the topmost layer's domain over the same zoom ranges, so one legend reads the screen.
+
+**On the map.** District borders (thin dark line) and district name chips stay visible over the city hexagons, so you can tell where Arganzuela ends.
+
+**Cards.**
+- District: kicker "Distrito 02 · Madrid", official figures, and its rank among the municipality's districts.
+- A city hexagon names its district (the one it overlaps most).
+- A municipality lists its districts as links.
+
+**Search** finds named districts ("arganzuela" → Arganzuela · Madrid). URLs accept 7-digit district codes.
+
 ## Step 2: relief (built 2026-11-30)
 
 - **Backdrop.** A MapLibre `hillshade` layer over the data fills, under the borders and labels. It uses Mapterhorn's open terrain tiles: terrarium encoding, CORS, no key, commercial use allowed, attribution requested. AWS terrain tiles were rejected because they send no CORS header. Lit from the north-west. A mountain button under the zoom buttons turns it off, and the choice is remembered.

@@ -21,6 +21,8 @@ const es = {
     "<strong>Más detalle en las ciudades.</strong> Cada hexágono grande con 100.000 habitantes o más ({parents} en total) se divide en hexágonos de {ckm} km de vértice a vértice (aproximadamente {carea} km²), {cities} en total. Se calculan igual que los grandes, desde las secciones censales, y suman exactamente lo mismo que el hexágono que sustituyen. Aparecen al acercarse a una ciudad; mientras se ven, todo el mapa usa su escala de color.",
   how7:
     "<strong>Relieve.</strong> El sombreado del relieve, que puede apagarse con el botón de la montaña, usa las teselas abiertas de Mapterhorn. La altitud media y la pendiente media se calculan aparte, desde el modelo de elevaciones Copernicus GLO-90 (píxeles de 90 m): para cada hexágono, hexágono urbano o municipio se promedian los píxeles de su tierra, ponderados por su superficie real. La pendiente media (y no la desviación típica de la altitud) se elige porque no depende del tamaño del lugar, así que España, un municipio y un hexágono son comparables.",
+  how8:
+    "<strong>Distritos.</strong> Al acercarse a una ciudad aparecen sus distritos censales del INE ({dcount} en {dmuns} municipios), con sus cifras oficiales del Atlas de Renta 2024 y su puesto dentro de la ciudad. El INE los numera pero no los nombra: el nombre (Arganzuela, Chamberí…) viene de los límites de OpenStreetMap y solo se pone cuando ambos contornos coinciden en más de un 60 % y son el mejor par el uno del otro ({dnamed} distritos); si no, se muestra «distrito 2». Sus bordes y nombres siguen visibles sobre los hexágonos urbanos. La población y la densidad reparten el Padrón 2025 por secciones, y el cambio de población no existe por distrito.",
   lensesTitle: "Indicadores",
   colLens: "Indicador",
   colYear: "Año",
@@ -78,6 +80,8 @@ const en: typeof es = {
     "<strong>More detail in cities.</strong> Every big hexagon with 100,000 or more residents ({parents} of them) is split into hexagons {ckm} km corner to corner (about {carea} km²), {cities} in all. They are computed like the big ones, from census sections, and add up exactly to the hexagon they replace. They appear as you zoom into a city; while they are on screen, the whole map uses their colour scale.",
   how7:
     "<strong>Relief.</strong> The relief shading, which the mountain button turns off, uses Mapterhorn's open terrain tiles. Average elevation and average slope are computed separately, from the Copernicus GLO-90 elevation model (90 m pixels): for every hexagon, city hexagon or municipality, the pixels on its land are averaged, weighted by their true area. Average slope (rather than the spread of elevations) is used because it does not depend on the size of the place, so Spain, a municipality and a hexagon are comparable.",
+  how8:
+    "<strong>Districts.</strong> Zoom into a city and its INE census districts appear ({dcount} in {dmuns} municipalities), with their official 2024 Income Atlas figures and their rank within the city. INE numbers them but does not name them: names (Arganzuela, Chamberí…) come from OpenStreetMap boundaries and are used only where both outlines overlap by more than 60% and are each other's best match ({dnamed} districts); otherwise the district shows as \"district 2\". Their borders and names stay visible over the city hexagons. Population and density spread the 2025 register by section, and population change does not exist per district.",
   lensesTitle: "Indicators",
   colLens: "Indicator",
   colYear: "Year",
