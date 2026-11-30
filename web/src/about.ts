@@ -38,7 +38,7 @@ function render(meta: Meta, lang: Lang): void {
       <td class="num">${l.year}</td>
       <td class="num">${esc(formatValue(l.national, l, lang))}</td>
       <td class="num">${esc(formatInt(l.coverage.mun, lang))} / ${esc(formatInt(meta.totals.municipalities, lang))}</td>
-      <td class="num">${esc(formatInt(l.imputedSections, lang))}</td>
+      <td class="num">${l.level === "sec" ? esc(formatInt(l.imputedSections, lang)) : "—"}</td>
       <td>${l.sources.map((id) => src(id)).filter((s) => s).map((s) => `<a href="${esc(s!.page)}" target="_blank" rel="noopener">${esc(s!.id)}</a>`).join(", ")}</td>
     </tr>`).join("");
   const sourceRows = meta.sources.map((s) => `<tr>
@@ -56,6 +56,7 @@ function render(meta: Meta, lang: Lang): void {
       <button id="lang-btn" class="chip" aria-label="${esc(t("lang.switchLabel", lang))}">${esc(t("lang.switch", lang))}</button></nav>
     <h1>${esc(A("title"))}</h1>
     <p class="lead">${esc(A("intro"))}</p>
+    <h2>${esc(A("authorTitle"))}</h2><p>${A("author")}</p>
     <h2>${esc(A("creditTitle"))}</h2><p>${A("credit")}</p>
     <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}${P("how7")}${P("how8")}
     <h2>${esc(A("lensesTitle"))}</h2>
@@ -63,6 +64,7 @@ function render(meta: Meta, lang: Lang): void {
       <th>${esc(A("colLens"))}</th><th class="num">${esc(A("colYear"))}</th><th class="num">${esc(A("colSpain"))}</th>
       <th class="num">${esc(A("colCoverage"))}</th><th class="num">${esc(A("colImputed"))}</th><th>${esc(A("colSource"))}</th>
     </tr></thead><tbody>${lensRows}</tbody></table></div>
+    <p class="muted table-note">${esc(A("imputedNote"))}</p>
     <h2>${esc(A("sourcesTitle"))}</h2><p>${esc(A("sourcesIntro"))}</p>
     <div class="table-wrap"><table class="data-table"><thead><tr>
       <th>${esc(A("colTitle"))}</th><th>${esc(A("colRetrieved"))}</th><th class="num">${esc(A("colSize"))}</th>
@@ -71,6 +73,7 @@ function render(meta: Meta, lang: Lang): void {
     <h2>${esc(A("limitsTitle"))}</h2><ul>${(["limit1", "limit2", "limit3", "limit4", "limit5", "limit6"] as const).map((k) => `<li>${fill(A(k), vars)}</li>`).join("")}</ul>
     <h2>${esc(A("techTitle"))}</h2>${P("tech")}
     <h2>${esc(A("licenseTitle"))}</h2>${P("license")}
+    <h2>${esc(A("citeTitle"))}</h2><p class="cite">${A("cite")}</p>
     <p class="muted">${fill(A("generated"), vars)}</p>`;
   document.getElementById("lang-btn")!.addEventListener("click", () => {
     const next: Lang = lang === "es" ? "en" : "es";

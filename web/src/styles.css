@@ -206,6 +206,8 @@ button.link:hover { text-decoration: underline; }
 .about h2 { font-size: 20px; margin: 36px 0 8px; letter-spacing: -0.01em; }
 .about .lead { font-size: 18px; color: var(--ink-2); }
 .about li { margin: 6px 0; }
+.about .table-note { font-size: 13px; margin-top: 8px; }
+.about .cite { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
 .table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.4; }
 .data-table th, .data-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--hairline); vertical-align: top; text-align: left; }

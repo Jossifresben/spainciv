@@ -3,6 +3,12 @@ const es = {
   title: "Acerca de Hexpaña",
   intro:
     "Hexpaña es un mapa interactivo para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y cómo son sus hogares. Cada cifra procede de una fuente oficial registrada y la calcula código reproducible.",
+  authorTitle: "Autoría",
+  author:
+    'Diseño, datos y código: <strong>Jose «Jossi» Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>. El código es abierto (licencia MIT): <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
+  citeTitle: "Cómo citar",
+  cite:
+    'Fresco Benaim, J. (2026). <em>Hexpaña: España en un mapa hexagonal de igual superficie con datos públicos</em> (versión 0.2.0) [software]. <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">https://github.com/Jossifresben/spainciv</a>',
   creditTitle: "De dónde viene la idea",
   credit:
     'La idea de dibujar un país como un mosaico de hexágonos hecho solo con datos públicos es de <a href="https://karpathy.ai/usaciv/">usaciv</a>, de Andrej Karpathy, que lo hizo con Estados Unidos. Hexpaña es un diseño y una implementación independientes: no usa código, gráficos ni datos de usaciv, y su aspecto, sus indicadores y su método están pensados para España.',
@@ -29,6 +35,8 @@ const es = {
   colSpain: "España",
   colCoverage: "Municipios con dato",
   colImputed: "Secciones imputadas",
+  imputedNote:
+    "Secciones imputadas: secciones censales sin valor propio (el INE lo oculta por secreto estadístico) que toman el de su municipio. Solo existe en los indicadores del Atlas de Renta, que se publican por sección; un 0 significa que no hizo falta ninguna. «—»: no se aplica (datos municipales o calculados del relieve).",
   colSource: "Fuente",
   sourcesTitle: "Fuentes y procedencia",
   sourcesIntro: "Los archivos exactos con los que se construyó esta versión. La huella SHA-256 permite comprobar que son los mismos.",
@@ -53,7 +61,7 @@ const es = {
   tech:
     "Datos procesados con Python (geopandas, shapely, pyproj) y mapshaper; mapa con MapLibre GL y teselas de OpenFreeMap (© OpenMapTiles, © colaboradores de OpenStreetMap). Es un sitio estático: sin servidor propio ni base de datos.",
   licenseTitle: "Licencia",
-  license: "Código bajo licencia MIT. Datos: © INE, reutilización permitida citando la fuente («Fuente: INE»).",
+  license: "Código bajo licencia MIT. Datos: © INE, reutilización permitida citando la fuente («Fuente: INE»). Elevación: Copernicus DEM GLO-90, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, proporcionado bajo COPERNICUS por la Unión Europea y la ESA. Nombres de distritos: © colaboradores de OpenStreetMap (ODbL). Sombreado del relieve: Mapterhorn.",
   back: "← Volver al mapa",
   generated: "Datos generados el {d}.",
 };
@@ -62,6 +70,12 @@ const en: typeof es = {
   title: "About Hexpaña",
   intro:
     "Hexpaña is an interactive map for exploring Spain through public data: who lives where, how old they are, what they earn and what their households look like. Every figure comes from a recorded official source and is computed by reproducible code.",
+  authorTitle: "Author",
+  author:
+    'Design, data and code: <strong>Jose "Jossi" Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>. The code is open source (MIT licence): <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
+  citeTitle: "How to cite",
+  cite:
+    'Fresco Benaim, J. (2026). <em>Hexpaña: Spain as an equal-area hex map built from public data</em> (version 0.2.0) [software]. <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">https://github.com/Jossifresben/spainciv</a>',
   creditTitle: "Where the idea comes from",
   credit:
     'The idea of drawing a country as a mosaic of hexagons built only from public data comes from Andrej Karpathy\'s <a href="https://karpathy.ai/usaciv/">usaciv</a>, which did it for the United States. Hexpaña is an independent design and implementation: it uses no code, graphics or data from usaciv, and its look, indicators and method are designed for Spain.',
@@ -88,6 +102,8 @@ const en: typeof es = {
   colSpain: "Spain",
   colCoverage: "Municipalities with data",
   colImputed: "Imputed sections",
+  imputedNote:
+    "Imputed sections: census sections without a value of their own (INE withholds it for confidentiality) that take their municipality's value. It only exists for the Income Atlas indicators, which are published per section; 0 means none was needed. \"—\": not applicable (municipal data, or computed from the terrain).",
   colSource: "Source",
   sourcesTitle: "Sources and provenance",
   sourcesIntro: "The exact files this version was built from. The SHA-256 fingerprint lets you check they are the same.",
@@ -112,7 +128,7 @@ const en: typeof es = {
   tech:
     "Data processed with Python (geopandas, shapely, pyproj) and mapshaper; map drawn with MapLibre GL on OpenFreeMap tiles (© OpenMapTiles, © OpenStreetMap contributors). It is a static site: no server of its own, no database.",
   licenseTitle: "Licence",
-  license: "Code under the MIT licence. Data: © INE, reuse permitted with attribution (\"Fuente: INE\").",
+  license: "Code under the MIT licence. Data: © INE, reuse permitted with attribution (\"Fuente: INE\"). Elevation: Copernicus DEM GLO-90, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA. District names: © OpenStreetMap contributors (ODbL). Relief shading: Mapterhorn.",
   back: "← Back to the map",
   generated: "Data built on {d}.",
 };

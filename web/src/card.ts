@@ -55,6 +55,11 @@ export function subjectOf(ctx: Ctx, sel: Selection | null, lang: Lang): Subject 
     const props = (sel.kind === "city" ? ctx.cities?.props.get(sel.key) : ctx.hexByKey.get(sel.key)) ?? null;
     if (!props) return { kind: sel.kind, props, name: "—", kicker: "" };
     const l = placeLabel(ctx, sel.kind, props, lang);
+    if (sel.kind === "city") {
+      // The card names the district and its municipality; the hexagon's size stays in the tooltip only.
+      const main = ctx.placeByCode.get(String(props.m || "").split(",")[0]?.split(":")[0]);
+      return { kind: "city", props, name: l.name, kicker: l.context || (main ? placeLine(ctx, main.prov) : "") };
+    }
     return { kind: sel.kind, props, name: l.name, kicker: l.context ? `${l.size} · ${l.context}` : l.size };
   }
   const place = ctx.placeByCode.get(sel.key);
