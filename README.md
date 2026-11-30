@@ -134,7 +134,7 @@ The citation metadata is in [`CITATION.cff`](CITATION.cff), and GitHub's "Cite t
 
 ## How it was built
 
-Hexpaña was designed and built with [Claude Code](https://claude.com/claude-code) (Anthropic's Claude Opus 5.5), starting from a [feasibility handover](docs/research/2026-11-30-feasibility-handover.md) with no code. The design decisions are recorded in `docs/superpowers/specs/`.
+Hexpaña was designed and built with [Claude Code](https://claude.com/claude-code) running **Claude Opus 5.5 Extra** (Anthropic), starting from a [feasibility handover](docs/research/2026-11-30-feasibility-handover.md) with no code. The design decisions are recorded in `docs/superpowers/specs/`.
 
 The first version was built in a single session on 30 November 2026. The times below are Madrid time, taken from the session log and git commit timestamps. They are wall-clock times, so they include the time between messages spent reading and replying.
 
