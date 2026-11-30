@@ -35,27 +35,33 @@
           <ul id="search-results" role="listbox" hidden></ul>
         </div>
         <div class="panel-body">
-          <nav id="lenses" class="lenses"></nav>
-          <section id="lens-info" class="lens-info"></section>
-          <section id="legend" class="legend"></section>
-          <section id="card" class="card"></section>
+          <section id="headline" class="headline" aria-live="polite"></section>
           <section id="ranking" class="ranking"></section>
+          <section id="profile" class="profile"></section>
           <footer class="panel-foot">
             <p data-i18n="credit.short"></p>
           </footer>
         </div>
       </aside>
 
-      <div class="map-ui">
-        <div id="view-seg" class="seg" role="radiogroup"></div>
-        <button id="nav-peninsula" class="chip" data-i18n="nav.peninsula"></button>
-        <button id="nav-canarias" class="chip" data-i18n="nav.canarias"></button>
+      <div class="map-top">
+        <label class="lens-bar">
+          <span class="sr-only" data-i18n="lens.select"></span>
+          <select id="lens-select"></select>
+        </label>
+        <div class="map-ui">
+          <div id="view-seg" class="seg" role="radiogroup"></div>
+          <button id="nav-peninsula" class="chip" data-i18n="nav.peninsula"></button>
+          <button id="nav-canarias" class="chip" data-i18n="nav.canarias"></button>
+        </div>
       </div>
 
       <div class="inset" role="button" aria-label="Canarias">
         <div id="inset-map" class="inset-map"></div>
         <span class="inset-label" data-i18n="nav.canarias"></span>
       </div>
+
+      <section id="legend" class="legend-card"></section>
 
       <div id="tooltip" class="tooltip" hidden></div>
     </div>

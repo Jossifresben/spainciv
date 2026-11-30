@@ -16,7 +16,7 @@ const es = {
   how4:
     "<strong>Cuentas correctas.</strong> Cada indicador es el cociente de dos cantidades que se pueden sumar (personas, hogares, euros). El valor de un hexágono es la suma de numeradores entre la suma de denominadores, nunca una media de medias. La población se conserva: la suma de todos los hexágonos es la población de España.",
   how5:
-    "<strong>Al acercarse, municipios.</strong> Con poco zoom se ven hexágonos; al acercarse, el mapa pasa a los {muns} municipios, con sus cifras oficiales exactas. La escala de color va del percentil 2 al 98 de los lugares mostrados, y la leyenda es un histograma: al pasar el cursor por una barra se resaltan esos lugares.",
+    "<strong>Al acercarse, municipios.</strong> Con poco zoom se ven hexágonos; al acercarse, el mapa pasa a los {muns} municipios, con sus cifras oficiales exactas. La escala de color va del percentil 2 al 98 de los lugares mostrados, y la leyenda es un histograma que marca la media de España y el lugar seleccionado: al pasar el cursor por una barra se resaltan esos lugares. Al elegir un lugar, el panel muestra primero su valor y después su perfil: cada indicador comparado con España.",
   lensesTitle: "Indicadores",
   colLens: "Indicador",
   colYear: "Año",
@@ -68,7 +68,7 @@ const en: typeof es = {
   how4:
     "<strong>Sums done right.</strong> Every indicator is a ratio of two quantities that can be added up (people, households, euros). A hexagon's value is the sum of numerators over the sum of denominators, never an average of averages. Population is conserved: all the hexagons add up to Spain's population.",
   how5:
-    "<strong>Zoom in for municipalities.</strong> Zoomed out you see hexagons; zoom in and the map switches to the {muns} municipalities with their exact official figures. The colour scale spans the 2nd to 98th percentile of the places shown, and the legend is a histogram: hover a bar to highlight those places.",
+    "<strong>Zoom in for municipalities.</strong> Zoomed out you see hexagons; zoom in and the map switches to the {muns} municipalities with their exact official figures. The colour scale spans the 2nd to 98th percentile of the places shown, and the legend is a histogram that marks Spain's average and the selected place: hover a bar to highlight those places. Pick a place and the panel shows its value first, then its profile: every indicator compared with Spain.",
   lensesTitle: "Indicators",
   colLens: "Indicator",
   colYear: "Year",

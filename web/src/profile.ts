@@ -1,0 +1,33 @@
+import { scaleT } from "./scale";
+import type { Lens, Props } from "./types";
+
+/** Lens groups in display order: the selector's optgroups and the profile's headings. */
+export const GROUP_ORDER: readonly Lens["group"][] = ["people", "economy", "households"];
+
+export function groupLenses(lenses: Lens[]): { group: Lens["group"]; lenses: Lens[] }[] {
+  return GROUP_ORDER.map((group) => ({ group, lenses: lenses.filter((l) => l.group === group) })).filter((g) => g.lenses.length);
+}
+
+export interface ProfileRow {
+  lens: Lens;
+  value: number | null;
+  /** the place's position on the lens scale, 0..1 (null for Spain or no data) */
+  dot: number | null;
+  /** Spain's position on the same scale */
+  tick: number | null;
+}
+
+/** One row per lens for a place (props) or for Spain (props = null), on the hex or municipal domain. */
+export function profileRows(lenses: Lens[], props: Props | null, kind: "hex" | "mun"): ProfileRow[] {
+  return lenses.map((lens) => {
+    const domain = lens.domain[kind];
+    const raw = props ? props[lens.id] : lens.national;
+    const value = typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+    return {
+      lens,
+      value,
+      dot: props ? scaleT(value, lens, domain) : null,
+      tick: scaleT(lens.national, lens, domain),
+    };
+  });
+}

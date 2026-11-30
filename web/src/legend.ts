@@ -5,7 +5,8 @@ import { binRange, colorFor, histogram, scaleT } from "./scale";
 import type { Lang, Lens } from "./types";
 
 const W = 320;
-const H = 56;
+const H = 44;
+const TOP = 14; // room above the bars for the selected place's label
 const BINS = 24;
 
 export interface LegendArgs {
@@ -14,11 +15,19 @@ export interface LegendArgs {
   kind: "hex" | "mun";
   values: (number | null)[];
   lang: Lang;
+  /** the selected place, marked on the histogram */
+  place: { name: string; value: number | null } | null;
   onHover: (range: [number, number] | null) => void;
 }
 
+/** Text anchor that keeps a label of ~chars characters inside the strip (≈6.3 units per character). */
+export function anchorAt(x: number, chars: number, width = W): "start" | "middle" | "end" {
+  const half = (chars * 6.3) / 2;
+  return x - half < 0 ? "start" : x + half > width ? "end" : "middle";
+}
+
 /** Histogram legend: bars are places per value bin, coloured by the scale; hover highlights them. */
-export function renderLegend({ el, lens, kind, values, lang, onHover }: LegendArgs): void {
+export function renderLegend({ el, lens, kind, values, lang, place, onHover }: LegendArgs): void {
   const domain = lens.domain[kind];
   const counts = histogram(values, lens, domain, BINS);
   const max = Math.max(1, ...counts);
@@ -38,25 +47,33 @@ export function renderLegend({ el, lens, kind, values, lang, onHover }: LegendAr
   const nat = lens.national;
   const natT = nat === null ? null : scaleT(nat, lens, domain);
   const natX = natT === null ? null : Math.min(W - 1, Math.max(1, natT * W));
-  const anchor = natX === null ? "middle" : natX < 60 ? "start" : natX > W - 60 ? "end" : "middle";
+  const placeT = place ? scaleT(place.value, lens, domain) : null;
+  const placeX = placeT === null ? null : Math.min(W - 1.5, Math.max(1.5, placeT * W));
+  const natText = `${t("legend.spain", lang)} ${formatValue(nat, lens, lang)}`;
+  const placeText = place ? `${place.name} ${formatValue(place.value, lens, lang)}` : "";
+  const label = (k: string) => esc(t(`lens.${lens.id}.${k}` as never, lang));
   el.innerHTML = `
-    <div class="legend-title">${esc(t(kind === "hex" ? "legend.hex" : "legend.mun", lang, { n: formatInt(n, lang) }))}</div>
-    <svg class="legend-svg" viewBox="0 0 ${W} ${H + 34}" role="img" aria-label="${esc(t(`lens.${lens.id}.label` as never, lang))}">
+    <div class="legend-head"><span class="legend-name">${label("label")}</span><span class="legend-src">INE · ${lens.year}</span></div>
+    <p class="legend-desc">${label("desc")}</p>
+    <svg class="legend-svg" viewBox="0 ${-TOP} ${W} ${H + 30 + TOP}" role="img" aria-label="${label("label")}">
       ${bars}
       <line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}" class="baseline"></line>
       ${natX === null ? "" : `<line x1="${natX}" x2="${natX}" y1="2" y2="${H + 6}" class="national"></line>
-        <text x="${natX}" y="${H + 17}" text-anchor="${anchor}" class="national-label">${esc(t("legend.spain", lang))} ${esc(formatValue(nat, lens, lang))}</text>`}
-      <text x="0" y="${H + 31}" class="tick">≤ ${esc(formatValue(domain[0], lens, lang))}</text>
-      <text x="${W}" y="${H + 31}" text-anchor="end" class="tick">≥ ${esc(formatValue(domain[1], lens, lang))}</text>
+        <text x="${natX}" y="${H + 14}" text-anchor="${anchorAt(natX, natText.length)}" class="national-label">${esc(natText)}</text>`}
+      ${placeX === null || !place ? "" : `<line x1="${placeX}" x2="${placeX}" y1="-3" y2="${H}" class="place"></line>
+        <text x="${placeX}" y="-6" text-anchor="${anchorAt(placeX, placeText.length)}" class="place-label">${esc(placeText)}</text>`}
+      <text x="0" y="${H + 28}" class="tick">≤ ${esc(formatValue(domain[0], lens, lang))}</text>
+      <text x="${W}" y="${H + 28}" text-anchor="end" class="tick">≥ ${esc(formatValue(domain[1], lens, lang))}</text>
     </svg>
-    <div class="legend-caption" aria-live="polite">${esc(t("legend.hint", lang))}</div>`;
+    <div class="legend-caption" aria-live="polite">${esc(`${t(kind === "hex" ? "legend.hex" : "legend.mun", lang, { n: formatInt(n, lang) })} · ${t("legend.hint", lang)}`)}</div>`;
 
   const caption = el.querySelector<HTMLElement>(".legend-caption")!;
+  const idle = caption.textContent ?? "";
   const svg = el.querySelector<SVGSVGElement>("svg")!;
   const reset = () => {
     svg.classList.remove("hovering");
     svg.querySelectorAll(".bin.on").forEach((b) => b.classList.remove("on"));
-    caption.textContent = t("legend.hint", lang);
+    caption.textContent = idle;
     onHover(null);
   };
   svg.querySelectorAll<SVGGElement>(".bin").forEach((g) => {

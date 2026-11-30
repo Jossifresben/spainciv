@@ -1,12 +1,12 @@
 import "./styles.css";
-import { renderCard } from "./card";
+import { renderHeadline, renderProfile, subjectOf } from "./card";
 import { buildMunData, esc, type Ctx } from "./context";
 import { formatValue } from "./format";
 import { detectLang, t, type Key } from "./i18n";
 import { CanaryInset } from "./inset";
 import { renderLegend } from "./legend";
 import { AtlasMap, CANARIAS, PENINSULA } from "./map";
-import { renderLensInfo, renderLensPicker, renderRanking, renderViewSeg, setupSearch } from "./panel";
+import { renderLensSelect, renderRanking, renderViewSeg, setupSearch } from "./panel";
 import { makePlaces } from "./search";
 import type { Lang, Meta, PlacesFile, Props, Selection, View } from "./types";
 import { readState, writeState } from "./url";
@@ -24,8 +24,8 @@ async function getJSON<T>(path: string): Promise<T> {
 const isMobile = () => matchMedia("(max-width: 760px)").matches;
 const padding = () =>
   isMobile()
-    ? { top: 70, bottom: Math.round(innerHeight * 0.44) + 8, left: 12, right: 12 }
-    : { top: 48, bottom: 48, left: 424, right: 48 };
+    ? { top: 104, bottom: Math.round(innerHeight * 0.38) + 150, left: 12, right: 12 }
+    : { top: 76, bottom: 64, left: 424, right: 48 };
 
 async function boot(): Promise<void> {
   const url = readState(location.search);
@@ -86,24 +86,35 @@ async function boot(): Promise<void> {
   function drawLegend(): void {
     const kind = atlas.active();
     const values = kind === "mun" && ctx.muns ? ctx.muns.values.get(state.lens)! : ctx.hexValues.get(state.lens)!;
-    renderLegend({ el: $("legend"), lens: lens(), kind, values, lang: state.lang, onHover: (r) => atlas.highlight(r) });
+    const s = subjectOf(ctx, state.sel, state.lang);
+    const v = s?.props?.[state.lens];
+    const place = s?.props ? { name: s.name, value: typeof v === "number" ? v : null } : null;
+    renderLegend({ el: $("legend"), lens: lens(), kind, values, lang: state.lang, place, onHover: (r) => atlas.highlight(r) });
   }
 
-  function drawCard(): void {
-    renderCard($("card"), ctx, state.sel, lens(), state.lang, {
-      onLens: setLens,
-      onPlace: (code) => select({ kind: "mun", key: code }, true),
-      onClose: () => select(null, false),
-    });
+  const cardHandlers = {
+    onLens: setLens,
+    onPlace: (code: string) => select({ kind: "mun", key: code }, true),
+    onClose: () => select(null, false),
+  };
+
+  /** Headline, extremes (only for Spain), profile and the legend's place marker. */
+  function drawSelection(): void {
+    renderHeadline($("headline"), ctx, state.sel, lens(), state.lang, cardHandlers);
+    renderProfile($("profile"), ctx, state.sel, lens(), state.lang, cardHandlers);
+    $("ranking").hidden = state.sel !== null;
+    drawLegend();
+  }
+
+  function drawRanking(): void {
+    renderRanking($("ranking"), ctx, lens(), state.lang, (code) => select({ kind: "mun", key: code }, true));
   }
 
   function drawPanel(): void {
-    renderLensPicker($("lenses"), ctx, state.lens, state.lang, setLens);
-    renderLensInfo($("lens-info"), lens(), state.lang);
+    renderLensSelect($<HTMLSelectElement>("lens-select"), ctx, state.lens, state.lang, setLens);
     renderViewSeg($("view-seg"), state.view, state.lang, setView);
-    renderRanking($("ranking"), ctx, lens(), state.lang, (code) => select({ kind: "mun", key: code }, true));
-    drawLegend();
-    drawCard();
+    drawRanking();
+    drawSelection();
   }
 
   function syncUrl(): void {
@@ -142,7 +153,7 @@ async function boot(): Promise<void> {
     state.sel = sel;
     atlas.select(sel);
     if (sel?.kind === "mun") {
-      void ensureMuns().then(drawCard);
+      void ensureMuns().then(drawSelection);
       const p = ctx.placeByCode.get(sel.key);
       if (fly && p) atlas.fitBbox(p.bbox);
     } else if (sel?.kind === "hex" && fly) {
@@ -153,8 +164,8 @@ async function boot(): Promise<void> {
         atlas.fitBbox([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 8);
       }
     }
-    drawCard();
-    if (sel && isMobile()) $("panel").classList.add("expanded");
+    drawSelection();
+    $("panel").querySelector(".panel-body")?.scrollTo({ top: 0 });
     syncUrl();
   }
 
@@ -163,9 +174,8 @@ async function boot(): Promise<void> {
     munsPromise ??= getJSON<FC>("data/municipalities.geojson").then((fc) => {
       ctx.muns = buildMunData(fc.features, meta.lenses);
       atlas.setMunicipalities(fc as never);
-      renderRanking($("ranking"), ctx, lens(), state.lang, (code) => select({ kind: "mun", key: code }, true));
-      drawLegend();
-      drawCard();
+      drawRanking();
+      drawSelection();
     });
     return munsPromise;
   }

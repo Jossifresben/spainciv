@@ -21,11 +21,11 @@ Hexpaña is an interactive, bilingual (ES/EN) map for exploring Spain: who lives
 | Households | Household size · Single-person households | Income Atlas, demographics (30832) | 2024 | census section |
 
 What you can do in the app:
-- pick a lens;
-- hover the histogram legend to highlight the places in that range;
-- click any hexagon or municipality for its card: value, comparison with Spain, rank among municipalities, and every indicator;
+- pick a lens from the selector above the map;
+- read the legend on the map: a histogram of places that marks Spain's average and the selected place; hover it to highlight the places in that range;
+- click any hexagon or municipality: the panel opens with its value, comparison with Spain and rank, then its profile, where every indicator is a dot against Spain's tick (click a row to switch lens);
+- with nothing selected, the panel shows Spain's own figures and the highest and lowest towns;
 - search a municipality (accent-insensitive: `caceres`, `coruna` and `alacant` all work);
-- see the highest and lowest towns of 10,000+ people;
 - share the URL, which carries lens, place, view, language and map position.
 
 ## How it works (the solution)

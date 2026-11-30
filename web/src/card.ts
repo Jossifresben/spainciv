@@ -1,7 +1,8 @@
 import { esc, placeLine, rankOf, type Ctx } from "./context";
 import { formatInt, formatNumber, formatValue } from "./format";
 import { t } from "./i18n";
-import { colorFor, scaleT } from "./scale";
+import { groupLenses, profileRows } from "./profile";
+import { colorFor } from "./scale";
 import type { Lang, Lens, Props, Selection } from "./types";
 
 export interface CardHandlers {
@@ -10,19 +11,87 @@ export interface CardHandlers {
   onClose: () => void;
 }
 
-function lensRows(ctx: Ctx, props: Props, active: Lens, kind: "hex" | "mun", lang: Lang): string {
-  return ctx.meta.lenses
-    .map((l) => {
-      const v = props[l.id] as number | null;
-      const pos = scaleT(v, l, l.domain[kind]);
-      const gauge = pos === null
-        ? `<span class="gauge empty"></span>`
-        : `<span class="gauge"><span style="width:${Math.max(4, pos * 100).toFixed(1)}%;background:${colorFor(v, l, l.domain[kind])}"></span></span>`;
-      return `<tr class="${l.id === active.id ? "on" : ""}" data-lens="${l.id}" tabindex="0">
-        <th scope="row">${esc(t(`lens.${l.id}.label` as never, lang))}</th>
-        <td class="num">${esc(formatValue(v, l, lang))}</td><td>${gauge}</td></tr>`;
-    })
-    .join("");
+/** What the panel shows for the current selection; null props = data not loaded yet. */
+export interface Subject {
+  kind: "hex" | "mun";
+  props: Props | null;
+  name: string;
+  kicker: string;
+}
+
+/** Resolve the selection (or Spain, when sel is null) to the props and names the panel needs. */
+export function subjectOf(ctx: Ctx, sel: Selection | null, lang: Lang): Subject | null {
+  if (!sel) return null;
+  if (sel.kind === "hex") {
+    const props = ctx.hexByKey.get(sel.key) ?? null;
+    const first = String(props?.m || "").split(",")[0]?.split(":")[0];
+    return {
+      kind: "hex",
+      props,
+      name: ctx.placeByCode.get(first)?.name ?? "—",
+      kicker: t("card.hexTitle", lang, { km: formatNumber(ctx.meta.hex.areaKm2, 0, lang) }),
+    };
+  }
+  const place = ctx.placeByCode.get(sel.key);
+  const props = ctx.muns?.props.get(sel.key) ?? null;
+  return { kind: "mun", props, name: props ? String(props.n) : (place?.name ?? sel.key), kicker: place ? placeLine(ctx, place.prov) : "" };
+}
+
+function hero(v: number | null, lens: Lens, kind: "hex" | "mun", lang: Lang): string {
+  return `<div class="card-hero">
+      <span class="swatch ${v === null ? "nodata" : ""}" style="background:${colorFor(v, lens, lens.domain[kind])}"></span>
+      <div><div class="hero-value">${esc(formatValue(v, lens, lang))}</div>
+      <div class="hero-label">${esc(t(`lens.${lens.id}.label` as never, lang))}</div></div>
+    </div>`;
+}
+
+/** Top of the panel: the selected place's headline, or Spain's when nothing is selected. */
+export function renderHeadline(el: HTMLElement, ctx: Ctx, sel: Selection | null, lens: Lens, lang: Lang, h: CardHandlers): void {
+  const s = subjectOf(ctx, sel, lang);
+  if (!s) {
+    el.innerHTML = `
+      <div class="card-kicker">${esc(t("spain.kicker", lang))}</div>
+      <h2 class="card-title">${esc(t("spain.title", lang))}</h2>
+      <p class="card-meta">${esc(t("card.population", lang))}: <strong>${esc(formatInt(ctx.meta.totals.population, lang))}</strong></p>
+      ${hero(lens.national, lens, "hex", lang)}
+      <p class="card-hint">${esc(t("card.empty", lang))}</p>`;
+    return;
+  }
+  const close = `<button class="card-close" aria-label="${esc(t("card.close", lang))}">×</button>`;
+  if (!s.props) {
+    el.innerHTML = `${close}<div class="card-kicker">${esc(s.kicker)}</div><h2 class="card-title">${esc(s.name)}</h2>
+      <p class="card-hint">${esc(t("loading", lang))}</p>`;
+    el.querySelector(".card-close")?.addEventListener("click", h.onClose);
+    return;
+  }
+  const p = s.props;
+  const v = typeof p[lens.id] === "number" ? (p[lens.id] as number) : null;
+  let compare = esc(t("card.spain", lang, { v: formatValue(lens.national, lens, lang) }));
+  if (s.kind === "mun" && v !== null && ctx.muns) {
+    const sorted = ctx.muns.sorted.get(lens.id)!;
+    compare += ` · ${esc(t("card.rank", lang, { r: formatInt(rankOf(v, sorted), lang), n: formatInt(sorted.length, lang) }))}`;
+  }
+  let extra = "";
+  if (s.kind === "hex") {
+    const parts = String(p.m || "").split(",").filter(Boolean).map((x) => x.split(":"));
+    extra = `<p class="card-meta">${esc(t("card.land", lang))}: ${esc(formatNumber(Number(p.land), 0, lang))} km²</p>
+      ${parts.length ? `<div class="covers"><span>${esc(t("card.hexCovers", lang))}:</span> ${parts
+        .map(([code, share]) => {
+          const pl = ctx.placeByCode.get(code);
+          return pl ? `<button class="link" data-place="${esc(code)}">${esc(pl.name)}</button> <span class="share">${esc(formatNumber(Number(share) * 100, 0, lang))}%</span>` : "";
+        })
+        .filter(Boolean)
+        .join(", ")}</div>` : ""}`;
+  }
+  el.innerHTML = `${close}
+    <div class="card-kicker">${esc(s.kicker)}</div>
+    <h2 class="card-title">${esc(s.name)}</h2>
+    <p class="card-meta">${esc(t("card.population", lang))}: <strong>${esc(p.pop === null ? t("nodata", lang) : formatInt(Number(p.pop), lang))}</strong></p>
+    ${hero(v, lens, s.kind, lang)}
+    <p class="card-compare">${compare}</p>
+    ${extra}`;
+  el.querySelector(".card-close")?.addEventListener("click", h.onClose);
+  el.querySelectorAll<HTMLElement>("[data-place]").forEach((b) => b.addEventListener("click", () => h.onPlace(b.dataset.place!)));
 }
 
 function sourceLine(ctx: Ctx, lens: Lens, lang: Lang): string {
@@ -30,70 +99,37 @@ function sourceLine(ctx: Ctx, lens: Lens, lang: Lang): string {
     .map((id) => ctx.meta.sources.find((s) => s.id === id))
     .filter((s) => s !== undefined)
     .map((s) => `<a href="${esc(s.page)}" target="_blank" rel="noopener">${esc(lang === "es" ? s.title_es : s.title_en)}</a>`);
-  return `<p class="card-source">${esc(t("card.source", lang))}: INE · ${lens.year}. ${srcs.join(" · ")}</p>`;
+  return `<p class="card-source">${esc(t("card.source", lang))} (${esc(t(`lens.${lens.id}.label` as never, lang))}): INE · ${lens.year}. ${srcs.join(" · ")}</p>`;
 }
 
-export function renderCard(el: HTMLElement, ctx: Ctx, sel: Selection | null, lens: Lens, lang: Lang, h: CardHandlers): void {
-  if (!sel) {
-    el.innerHTML = `<p class="card-empty">${esc(t("card.empty", lang))}</p>`;
-    return;
-  }
-  const isHex = sel.kind === "hex";
-  const props = isHex ? ctx.hexByKey.get(sel.key) : ctx.muns?.props.get(sel.key);
-  const place = isHex ? null : ctx.placeByCode.get(sel.key);
-  if (!props) {
-    el.innerHTML = place
-      ? `<h2 class="card-title">${esc(place.name)}</h2><p class="card-empty">${esc(t("loading", lang))}</p>`
-      : `<p class="card-empty">${esc(t("card.empty", lang))}</p>`;
-    return;
-  }
-  const kind = isHex ? "hex" : "mun";
-  const v = props[lens.id] as number | null;
-  let kicker = "";
-  let title = "";
-  let extra = "";
-  if (isHex) {
-    const parts = String(props.m || "").split(",").filter(Boolean).map((s) => s.split(":"));
-    const first = parts[0] ? ctx.placeByCode.get(parts[0][0]) : undefined;
-    kicker = t("card.hexTitle", lang, { km: formatNumber(ctx.meta.hex.areaKm2, 0, lang) });
-    title = first ? first.name : "—";
-    extra = `<p class="card-meta">${esc(t("card.land", lang))}: ${esc(formatNumber(Number(props.land), 0, lang))} km²</p>
-      ${parts.length ? `<div class="covers"><span>${esc(t("card.hexCovers", lang))}:</span> ${parts
-        .map(([code, share]) => {
-          const p = ctx.placeByCode.get(code);
-          return p ? `<button class="link" data-place="${esc(code)}">${esc(p.name)}</button> <span class="share">${esc(formatNumber(Number(share) * 100, 0, lang))}%</span>` : "";
-        })
-        .join(", ")}</div>` : ""}`;
-  } else {
-    kicker = place ? placeLine(ctx, place.prov) : "";
-    title = String(props.n);
-  }
-  let rank = "";
-  if (!isHex && v !== null && ctx.muns) {
-    const sorted = ctx.muns.sorted.get(lens.id)!;
-    rank = ` · ${esc(t("card.rank", lang, { r: formatInt(rankOf(v, sorted), lang), n: formatInt(sorted.length, lang) }))}`;
-  }
-  el.innerHTML = `
-    <button class="card-close" aria-label="${esc(t("card.close", lang))}">×</button>
-    <div class="card-kicker">${esc(kicker)}</div>
-    <h2 class="card-title">${esc(title)}</h2>
-    <p class="card-meta">${esc(t("card.population", lang))}: <strong>${esc(props.pop === null ? t("nodata", lang) : formatInt(Number(props.pop), lang))}</strong></p>
-    <div class="card-hero">
-      <span class="swatch ${v === null ? "nodata" : ""}" style="background:${colorFor(v, lens, lens.domain[kind])}"></span>
-      <div><div class="hero-value">${esc(formatValue(v, lens, lang))}</div>
-      <div class="hero-label">${esc(t(`lens.${lens.id}.label` as never, lang))}</div></div>
-    </div>
-    <p class="card-compare">${esc(t("card.spain", lang, { v: formatValue(lens.national, lens, lang) }))}${rank}</p>
-    ${extra}
-    <h3>${esc(t("card.allLenses", lang))}</h3>
-    <table class="card-table"><tbody>${lensRows(ctx, props, lens, kind, lang)}</tbody></table>
-    ${isHex ? `<p class="card-note">${esc(t("card.hexNote", lang))}</p>` : ""}
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+/** Every lens for the place (dot) against Spain (tick), grouped like the selector; rows switch the lens. */
+export function renderProfile(el: HTMLElement, ctx: Ctx, sel: Selection | null, lens: Lens, lang: Lang, h: CardHandlers): void {
+  const s = subjectOf(ctx, sel, lang);
+  if (s && !s.props) { el.innerHTML = ""; return; }
+  const kind = s?.kind ?? "hex";
+  const rows = new Map(profileRows(ctx.meta.lenses, s?.props ?? null, kind).map((r) => [r.lens.id, r]));
+  const key = s
+    ? `<div class="profile-key"><span><i class="key-dot"></i>${esc(s.name)}</span><span><i class="key-tick"></i>${esc(t("legend.spain", lang))}</span></div>`
+    : "";
+  const groups = groupLenses(ctx.meta.lenses).map(({ group, lenses }) => `
+    <div class="group-label">${esc(t(`group.${group}`, lang))}</div>
+    <table class="profile-table"><tbody>${lenses.map((l) => {
+      const r = rows.get(l.id)!;
+      const strip = !s ? "" : `<td class="strip-cell"><span class="strip">${
+        r.tick === null ? "" : `<i class="tick" style="left:${pct(r.tick)}"></i>`}${
+        r.dot === null ? "" : `<i class="dot" style="left:${pct(r.dot)};background:${colorFor(r.value, l, l.domain[kind])}"></i>`}</span></td>`;
+      return `<tr class="${l.id === lens.id ? "on" : ""}" data-lens="${l.id}" tabindex="0">
+        <th scope="row">${esc(t(`lens.${l.id}.label` as never, lang))}</th>
+        <td class="num">${esc(formatValue(r.value, l, lang))}</td>${strip}</tr>`;
+    }).join("")}</tbody></table>`).join("");
+  el.innerHTML = `<h3>${esc(t("profile.title", lang))}</h3>${key}${groups}
+    ${s?.kind === "hex" ? `<p class="card-note">${esc(t("card.hexNote", lang))}</p>` : ""}
     ${sourceLine(ctx, lens, lang)}`;
-  el.querySelector(".card-close")?.addEventListener("click", h.onClose);
   el.querySelectorAll<HTMLElement>("tr[data-lens]").forEach((tr) => {
     const go = () => h.onLens(tr.dataset.lens!);
     tr.addEventListener("click", go);
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   });
-  el.querySelectorAll<HTMLElement>("[data-place]").forEach((b) => b.addEventListener("click", () => h.onPlace(b.dataset.place!)));
 }

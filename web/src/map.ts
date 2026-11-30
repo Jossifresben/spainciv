@@ -60,7 +60,7 @@ export class AtlasMap {
     });
     this.map.touchZoomRotate.disableRotation();
     this.map.addControl(new AttributionControl({ compact: true, customAttribution: "Datos / Data: INE" }), "bottom-right");
-    this.map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    this.map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     let warned = false;
     this.map.on("error", (e) => {
       if (!warned) console.warn("Basemap unavailable; data layers still work.", (e as unknown as { error?: { message?: string } }).error?.message);

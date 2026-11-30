@@ -1,24 +1,21 @@
 import { esc, type Ctx } from "./context";
 import { formatValue } from "./format";
 import { t } from "./i18n";
+import { groupLenses } from "./profile";
 import { searchPlaces } from "./search";
 import type { Lang, Lens, View } from "./types";
 
-const GROUPS = ["people", "economy", "households"] as const;
 const RANK_MIN_POP = 10_000;
 
-export function renderLensPicker(el: HTMLElement, ctx: Ctx, active: string, lang: Lang, onPick: (id: string) => void): void {
-  el.innerHTML = GROUPS.map((g) => `
-    <div class="lens-group"><div class="group-label">${esc(t(`group.${g}`, lang))}</div>
-      <div class="lens-buttons">${ctx.meta.lenses.filter((l) => l.group === g).map((l) =>
-        `<button class="lens-btn${l.id === active ? " on" : ""}" data-lens="${l.id}" aria-pressed="${l.id === active}">${esc(t(`lens.${l.id}.label` as never, lang))}</button>`,
-      ).join("")}</div></div>`).join("");
-  el.querySelectorAll<HTMLElement>("[data-lens]").forEach((b) => b.addEventListener("click", () => onPick(b.dataset.lens!)));
-}
-
-export function renderLensInfo(el: HTMLElement, lens: Lens, lang: Lang): void {
-  el.innerHTML = `<h2>${esc(t(`lens.${lens.id}.label` as never, lang))}</h2>
-    <p>${esc(t(`lens.${lens.id}.desc` as never, lang))}</p>`;
+/** The lens selector: a native <select>, one optgroup per lens group (keyboard and phone pickers for free). */
+export function renderLensSelect(el: HTMLSelectElement, ctx: Ctx, active: string, lang: Lang, onPick: (id: string) => void): void {
+  el.innerHTML = groupLenses(ctx.meta.lenses).map(({ group, lenses }) =>
+    `<optgroup label="${esc(t(`group.${group}`, lang))}">${lenses.map((l) =>
+      `<option value="${l.id}"${l.id === active ? " selected" : ""}>${esc(t(`lens.${l.id}.label` as never, lang))}</option>`,
+    ).join("")}</optgroup>`).join("");
+  el.value = active;
+  el.setAttribute("aria-label", t("lens.select", lang));
+  el.onchange = () => onPick(el.value);
 }
 
 export function renderViewSeg(el: HTMLElement, view: View, lang: Lang, onPick: (v: View) => void): void {
