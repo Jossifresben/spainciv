@@ -1,7 +1,7 @@
 import { esc } from "./context";
 import { formatInt, formatValue } from "./format";
 import { t } from "./i18n";
-import { binRange, colorFor, histogram, scaleT } from "./scale";
+import { binRange, colorFor, histogram, ramp, scaleT } from "./scale";
 import type { Kind, Lang, Lens } from "./types";
 
 const W = 320;
@@ -26,6 +26,16 @@ export interface LegendArgs {
 export function anchorAt(x: number, chars: number, width = W): "start" | "middle" | "end" {
   const half = (chars * 6.3) / 2;
   return x - half < 0 ? "start" : x + half > width ? "end" : "middle";
+}
+
+/** The phone legend: the colour ramp as a slim bar, with ticks for Spain and the selected place. */
+function colourBar(lens: Lens, natT: number | null, placeT: number | null, natText: string, lo: string, hi: string): string {
+  const stops = ramp(lens);
+  const grad = stops.map((c, i) => `${c} ${((i / (stops.length - 1)) * 100).toFixed(1)}%`).join(", ");
+  const at = (t: number) => `${(t * 100).toFixed(1)}%`;
+  return `<div class="legend-bar" aria-hidden="true"><div class="lb-ramp" style="background:linear-gradient(to right, ${grad})"></div>${
+    natT === null ? "" : `<i class="lb-tick" style="left:${at(natT)}"></i>`}${placeT === null ? "" : `<i class="lb-place" style="left:${at(placeT)}"></i>`}</div>
+    <div class="lb-labels"><span>≤ ${esc(lo)}</span><span class="lb-spain">┆ ${esc(natText)}</span><span>≥ ${esc(hi)}</span></div>`;
 }
 
 /** Histogram legend: bars are places per value bin, coloured by the scale; hover highlights them. */
@@ -67,6 +77,7 @@ export function renderLegend({ el, lens, kind, values, lang, source, place, onHo
       <text x="0" y="${H + 28}" class="tick">≤ ${esc(formatValue(domain[0], lens, lang))}</text>
       <text x="${W}" y="${H + 28}" text-anchor="end" class="tick">≥ ${esc(formatValue(domain[1], lens, lang))}</text>
     </svg>
+    ${colourBar(lens, natT, placeT, natText, formatValue(domain[0], lens, lang), formatValue(domain[1], lens, lang))}
     <div class="legend-caption" aria-live="polite">${esc(`${t(`legend.${kind}`, lang, { n: formatInt(n, lang) })} · ${t("legend.hint", lang)}`)}</div>`;
 
   const caption = el.querySelector<HTMLElement>(".legend-caption")!;

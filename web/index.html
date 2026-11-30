@@ -17,6 +17,7 @@
 
       <aside id="panel" class="panel">
         <button id="sheet-handle" class="sheet-handle" aria-label="Expand"></button>
+        <div id="peek" class="peek"></div>
         <header class="panel-head">
           <div class="brand">
             <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="#256abf" d="M16 1.5 28.6 8.75v14.5L16 30.5 3.4 23.25V8.75z"/><path fill="#cde2fb" d="M16 9.5 22.1 13v7L16 23.5 9.9 20v-7z"/></svg>
@@ -49,11 +50,15 @@
           <span class="sr-only" data-i18n="lens.select"></span>
           <select id="lens-select"></select>
         </label>
-        <div class="map-ui">
+        <button id="more-btn" class="more-btn" aria-expanded="false" aria-controls="map-ui">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="4" cy="10" r="1.8" fill="currentColor"/><circle cx="10" cy="10" r="1.8" fill="currentColor"/><circle cx="16" cy="10" r="1.8" fill="currentColor"/></svg>
+        </button>
+        <div id="map-ui" class="map-ui">
           <div id="view-seg" class="seg" role="radiogroup"></div>
           <button id="nav-peninsula" class="chip" data-i18n="nav.peninsula"></button>
           <button id="nav-canarias" class="chip" data-i18n="nav.canarias"></button>
           <button id="nav-ceutamelilla" class="chip" data-i18n="nav.ceutamelilla"></button>
+          <button id="relief-chip" class="chip relief-chip" aria-pressed="true" data-i18n="relief.toggle"></button>
         </div>
       </div>
 

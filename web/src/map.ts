@@ -356,6 +356,10 @@ export class AtlasMap {
     if (this.map.getLayer("relief")) this.map.setLayoutProperty("relief", "visibility", on ? "visible" : "none");
   }
 
+  reliefOn(): boolean {
+    return this.relief;
+  }
+
   setReliefLabel(label: string): void {
     this.reliefBtn.title = label;
     this.reliefBtn.setAttribute("aria-label", label);

@@ -20,7 +20,7 @@ describe("home framing", () => {
     expect(vw - p.left - p.right).toBeGreaterThanOrEqual(Math.floor(0.65 * (vw - 416 - 48)));
     expect(p.left).toBe(416);
   });
-  it("leaves the phone layout alone", () => {
-    expect(homePadding(390, 844, true)).toEqual({ top: 104, bottom: Math.round(844 * 0.38) + 150, left: 12, right: 12 });
+  it("frames phones between the one-row top bar and the collapsed sheet", () => {
+    expect(homePadding(390, 844, true)).toEqual({ top: 64, bottom: 164, left: 12, right: 12 });
   });
 });

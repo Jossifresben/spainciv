@@ -10,6 +10,8 @@ import { AtlasMap, CANARIAS, CEUTA_MELILLA, PENINSULA } from "./map";
 import { renderLensSelect, renderRanking, renderViewSeg, setupSearch } from "./panel";
 import { makeDistrictPlaces, makePlaces } from "./search";
 import type { Kind, Lang, Meta, PlacesFile, Props, Selection, View } from "./types";
+import { colorFor } from "./scale";
+import { setupSheet } from "./sheet";
 import { readState, writeState } from "./url";
 
 type FC = { type: "FeatureCollection"; features: { id: number; properties: Props; geometry: { coordinates: number[][][] } }[] };
@@ -25,7 +27,7 @@ async function getJSON<T>(path: string): Promise<T> {
 const isMobile = () => matchMedia("(max-width: 760px)").matches;
 const padding = () =>
   isMobile()
-    ? { top: 104, bottom: Math.round(innerHeight * 0.38) + 150, left: 12, right: 12 }
+    ? { top: 64, bottom: 164, left: 12, right: 12 } // one-row top bar; collapsed sheet + colour bar
     : { top: 76, bottom: 64, left: 424, right: 48 };
 
 const home = () => homePadding(innerWidth, innerHeight, isMobile());
@@ -74,6 +76,7 @@ async function boot(): Promise<void> {
     onHover: tooltip,
     onActiveChange: () => drawLegend(),
   });
+  const sheet = setupSheet($("panel"), [$("sheet-handle"), $("peek")]);
   const inset = new CanaryInset($("inset-map"), hexes as never, () => atlas.goTo(CANARIAS));
   if (import.meta.env.DEV) Object.assign(window, { __hexpana: { atlas, inset, ctx, state } });
 
@@ -91,6 +94,8 @@ async function boot(): Promise<void> {
     $<HTMLAnchorElement>("about-link").href = `about.html?lang=${state.lang}`;
     $("nav-peninsula").title = t("nav.peninsulaLabel", state.lang);
     atlas.setReliefLabel(t("relief.label", state.lang));
+    $("more-btn").setAttribute("aria-label", t("menu.more", state.lang));
+    $("sheet-handle").setAttribute("aria-label", t("sheet.toggle", state.lang));
   }
 
   function drawLegend(): void {
@@ -115,7 +120,29 @@ async function boot(): Promise<void> {
     renderHeadline($("headline"), ctx, state.sel, lens(), state.lang, cardHandlers);
     renderProfile($("profile"), ctx, state.sel, lens(), state.lang, cardHandlers);
     $("ranking").hidden = state.sel !== null;
+    drawPeek();
     drawLegend();
+  }
+
+  /** The phone's collapsed sheet: the place (or Spain) and its value, plus a search button. */
+  function drawPeek(): void {
+    const l = lens();
+    const s = subjectOf(ctx, state.sel, state.lang);
+    const raw = s ? s.props?.[l.id] : l.national;
+    const v = typeof raw === "number" ? raw : null;
+    const name = s ? s.name : t("spain.title", state.lang);
+    const where = s ? s.kicker : t("spain.kicker", state.lang);
+    const kind = s?.kind ?? "hex";
+    $("peek").innerHTML = `<div class="peek-text">
+        <div class="peek-name"><strong>${esc(name)}</strong>${where ? ` <span class="muted">· ${esc(where)}</span>` : ""}</div>
+        <div class="peek-value"><span class="swatch-sm${v === null ? " nodata" : ""}" style="background:${colorFor(v, l, l.domain[kind])}"></span>
+          <strong>${esc(formatValue(v, l, state.lang))}</strong> <span class="muted">${esc(t(`lens.${l.id}.label` as Key, state.lang))}</span></div>
+      </div>
+      <button class="peek-search" aria-label="${esc(t("search.open", state.lang))}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`;
+    $("peek").querySelector(".peek-search")?.addEventListener("click", () => {
+      sheet.set("half");
+      setTimeout(() => $<HTMLInputElement>("search").focus(), 280);
+    });
   }
 
   function drawRanking(): void {
@@ -252,10 +279,19 @@ async function boot(): Promise<void> {
   $("nav-peninsula").addEventListener("click", () => atlas.goTo(PENINSULA));
   $("nav-canarias").addEventListener("click", () => atlas.goTo(CANARIAS));
   $("nav-ceutamelilla").addEventListener("click", () => atlas.goTo(CEUTA_MELILLA));
-  $("sheet-handle").addEventListener("click", () => $("panel").classList.toggle("expanded"));
-  setupSearch($<HTMLInputElement>("search"), $<HTMLUListElement>("search-results"), ctx, () => state.lang, (code) =>
-    select({ kind: code.length === 7 ? "dis" : "mun", key: code }, true),
-  );
+  setupSearch($<HTMLInputElement>("search"), $<HTMLUListElement>("search-results"), ctx, () => state.lang, (code) => {
+    select({ kind: code.length === 7 ? "dis" : "mun", key: code }, true);
+    if (isMobile()) sheet.set("peek"); // show the place on the map; its value stays in the bar
+  });
+  // Phone options menu (view, regions, relief): one ⋯ button instead of a second row of chips.
+  const mapTop = document.querySelector<HTMLElement>(".map-top")!;
+  const setMenu = (open: boolean) => { mapTop.classList.toggle("open", open); $("more-btn").setAttribute("aria-expanded", String(open)); };
+  $("more-btn").addEventListener("click", (e) => { e.stopPropagation(); setMenu(!mapTop.classList.contains("open")); });
+  $("map-ui").addEventListener("click", (e) => { if ((e.target as HTMLElement).closest(".chip")) setMenu(false); });
+  document.addEventListener("click", (e) => { if (!mapTop.contains(e.target as Node)) setMenu(false); });
+  const syncRelief = () => $("relief-chip").setAttribute("aria-pressed", String(atlas.reliefOn()));
+  $("relief-chip").addEventListener("click", () => { atlas.setRelief(!atlas.reliefOn()); syncRelief(); });
+  syncRelief();
 
   drawChrome();
   drawPanel();

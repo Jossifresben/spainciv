@@ -8,8 +8,8 @@ const GAP = 16;
  * centred in the window, shrunk only as much as needed to keep clear of the panel, and never below
  * 65% of the size it would have beside the panel (on narrow screens it then sits as central as it can).
  */
-export function homePadding(vw: number, vh: number, mobile: boolean): { top: number; bottom: number; left: number; right: number } {
-  if (mobile) return { top: 104, bottom: Math.round(vh * 0.38) + 150, left: 12, right: 12 };
+export function homePadding(vw: number, _vh: number, mobile: boolean): { top: number; bottom: number; left: number; right: number } {
+  if (mobile) return { top: 64, bottom: 164, left: 12, right: 12 }; // one-row top bar; collapsed sheet + colour bar (vh kept for callers)
   const beside = vw - (PANEL_RIGHT + GAP) - 48;
   const centred = vw - 2 * (PANEL_RIGHT + GAP);
   const width = Math.min(beside, Math.max(centred, 0.65 * beside));
