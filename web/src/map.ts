@@ -4,7 +4,7 @@ import {
 } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { baseStyle, FIRST_LABEL_LAYER, LABEL_LAYERS, labelField } from "./basemap";
+import { baseStyle, FIRST_LABEL_LAYER, LABEL_LAYERS, labelField, PILL, pillImage } from "./basemap";
 import { fillColorExpression } from "./scale";
 import type { Lang, Lens, Props, Selection, View } from "./types";
 
@@ -59,6 +59,11 @@ export class AtlasMap {
       attributionControl: false,
     });
     this.map.touchZoomRotate.disableRotation();
+    this.map.on("styleimagemissing", (e) => {
+      if (e.id !== PILL || this.map.hasImage(PILL)) return;
+      const { data, options } = pillImage();
+      this.map.addImage(PILL, data, options);
+    });
     this.map.addControl(new AttributionControl({ compact: true, customAttribution: "Datos / Data: INE" }), "bottom-right");
     this.map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     let warned = false;
