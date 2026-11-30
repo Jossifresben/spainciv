@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Social share card (Open Graph), 1200×630. Rendered to web/public/og-{es,en}.png by render.sh. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #f3f2ee; }
+      body { font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; color: #0b0b0b; -webkit-font-smoothing: antialiased; }
+      .text { position: absolute; left: 64px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; }
+      .brand { display: flex; align-items: center; gap: 18px; }
+      .brand svg { width: 76px; height: 76px; flex: none; }
+      h1 { margin: 0; font-size: 82px; line-height: 1; letter-spacing: -0.03em; font-weight: 750; }
+      .tag { margin: 30px 0 0; font-size: 35px; line-height: 1.18; letter-spacing: -0.012em; font-weight: 600; }
+      .sub { margin: 22px 0 0; font-size: 22px; line-height: 1.38; color: #52514e; }
+      .url { position: absolute; left: 64px; bottom: 44px; font-size: 22px; font-weight: 650; color: #1c5cab; }
+      .map {
+        position: absolute; left: 556px; top: 80px; width: 600px; height: 470px; border-radius: 22px;
+        background: #dcdfe0 url(map.jpg) no-repeat; background-size: 884px 476px; background-position: -144px -2px;
+        box-shadow: 0 2px 4px rgba(11, 11, 11, 0.06), 0 18px 48px rgba(11, 11, 11, 0.16);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="text">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#256abf" d="M16 1.5 28.6 8.75v14.5L16 30.5 3.4 23.25V8.75z" /><path fill="#cde2fb" d="M16 9.5 22.1 13v7L16 23.5 9.9 20v-7z" /></svg>
+        <h1>Hexpaña</h1>
+      </div>
+      <p class="tag" id="tag"></p>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="url" id="url"></div>
+    <div class="map"></div>
+    <script>
+      const T = {
+        es: {
+          tag: "España, municipio a municipio, con datos públicos",
+          sub: "Población, renta, edad, hogares y relieve, del país entero al distrito. Datos del INE, Copernicus y OpenStreetMap.",
+          url: "hexpana.onrender.com",
+        },
+        en: {
+          tag: "Spain, municipality by municipality, from public data",
+          sub: "Population, income, age, households and terrain, from the whole country down to city districts. Data from INE, Copernicus and OpenStreetMap.",
+          url: "hexpana.onrender.com/en",
+        },
+      };
+      const t = T[new URLSearchParams(location.search).get("lang") === "en" ? "en" : "es"];
+      document.documentElement.lang = t === T.en ? "en" : "es";
+      for (const k of ["tag", "sub", "url"]) document.getElementById(k).textContent = t[k];
+    </script>
+  </body>
+</html>

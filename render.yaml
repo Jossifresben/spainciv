@@ -9,6 +9,14 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+    routes:
+      # English page (same app, English link previews and default language)
+      - type: redirect
+        source: /en/
+        destination: /en
+      - type: rewrite
+        source: /en
+        destination: /en.html
     headers:
       # Map data: serve as JSON so the CDN compresses it (~19 MB raw -> ~4.4 MB per full visit).
       - path: /data/*.geojson
@@ -17,6 +25,9 @@ services:
       - path: /data/*
         name: Cache-Control
         value: public, max-age=3600
+      - path: /og-*.png
+        name: Cache-Control
+        value: public, max-age=86400
       # Fingerprinted build assets never change under the same name.
       - path: /assets/*
         name: Cache-Control

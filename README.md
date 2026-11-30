@@ -3,7 +3,7 @@
 **Spain, municipality by municipality, from public data.**
 *España, municipio a municipio, con datos públicos.*
 
-**[Open the map → hexpana.onrender.com](https://hexpana.onrender.com)** · Source: [github.com/Jossifresben/spainciv](https://github.com/Jossifresben/spainciv) · Licence: MIT
+**[Open the map → hexpana.onrender.com](https://hexpana.onrender.com)** (in English: [/en](https://hexpana.onrender.com/en)) · Source: [github.com/Jossifresben/spainciv](https://github.com/Jossifresben/spainciv) · Licence: MIT
 
 **Author:** Jose "Jossi" Fresco Benaim · ORCID [0009-0000-2026-0836](https://orcid.org/0009-0000-2026-0836)
 
@@ -124,7 +124,7 @@ render.yaml                  Render static-site Blueprint (the live deployment)
 
 ## Deployment
 
-The live site is a static site on [Render](https://render.com), defined in `render.yaml`. It redeploys on every push to `main`. The map data is served as compressed JSON: a full visit transfers about 4.4 MB. `netlify.toml` is kept as an alternative.
+The live site is a static site on [Render](https://render.com), defined in `render.yaml`. It redeploys on every push to `main`. `/` is the Spanish page and `/en` the English one (`en.html`, generated at build time by `web/scripts/en-page.mjs`), each with its own link-preview metadata and 1200×630 share image (`web/public/og-es.png`, `og-en.png`, rendered by `npm run og` from `web/scripts/og/`). The map data is served as compressed JSON: a full visit transfers about 4.4 MB. `netlify.toml` is kept as an alternative.
 
 ## How to cite
 

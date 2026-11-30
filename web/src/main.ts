@@ -33,13 +33,20 @@ const padding = () =>
 
 const home = () => homePadding(innerWidth, innerHeight, isMobile());
 
+/** The language a page itself declares (only en.html does). */
+function pageLang(): Lang | undefined {
+  const v = document.querySelector<HTMLMetaElement>('meta[name="hexpana-lang"]')?.content;
+  return v === "en" || v === "es" ? v : undefined;
+}
+
 async function boot(): Promise<void> {
   const url = readState(location.search);
   const sharedView = location.hash.length > 1; // MapLibre writes its own hash on load, so read it first
   // A shared link (position or place in the URL) wins; otherwise reopen where this browser left off.
   const saved = !sharedView && !url.place ? loadSavedView() : null;
   const state: { lang: Lang; lens: string; view: View; sel: Selection | null } = {
-    lang: url.lang ?? detectLang(navigator.languages ?? [navigator.language], localStorage.getItem("lang")),
+    // /en (en.html) opens in English; the root page follows the link, then the stored choice, then the browser.
+    lang: url.lang ?? pageLang() ?? detectLang(navigator.languages ?? [navigator.language], localStorage.getItem("lang")),
     lens: url.lens ?? "density",
     view: url.view ?? "auto",
     sel: null,
