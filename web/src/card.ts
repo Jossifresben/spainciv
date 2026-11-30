@@ -20,6 +20,25 @@ export interface Subject {
   kicker: string;
 }
 
+/**
+ * What to call a place on the map. A city hexagon is named after its district ("Tetuán", in Madrid),
+ * so its own value is never mistaken for the whole city's; a big hexagon after its main municipality.
+ */
+export function placeLabel(ctx: Ctx, kind: Kind, props: Props, lang: Lang): { name: string; context: string; size: string } {
+  const mainMun = () => ctx.placeByCode.get(String(props.m || "").split(",")[0]?.split(":")[0])?.name ?? "—";
+  if (kind === "mun") return { name: String(props.n), context: "", size: "" };
+  if (kind === "dis") return { name: districtName(ctx, String(props.c), lang), context: ctx.placeByCode.get(String(props.m))?.name ?? "", size: "" };
+  if (kind === "city") {
+    const size = t("card.cityTitle", lang, { km: formatNumber(ctx.meta.city.areaKm2, 0, lang) });
+    if (!props.dd) return { name: mainMun(), context: "", size };
+    const dd = String(props.dd);
+    const mun = ctx.placeByCode.get(dd.slice(0, 5))?.name ?? "";
+    const name = districtName(ctx, dd, lang);
+    return { name, context: ctx.districtRows.get(dd)?.[1] ? mun : "", size };
+  }
+  return { name: mainMun(), context: "", size: t("card.hexTitle", lang, { km: formatNumber(ctx.meta.hex.areaKm2, 0, lang) }) };
+}
+
 /** Resolve the selection (or Spain, when sel is null) to the props and names the panel needs. */
 export function subjectOf(ctx: Ctx, sel: Selection | null, lang: Lang): Subject | null {
   if (!sel) return null;
@@ -33,17 +52,10 @@ export function subjectOf(ctx: Ctx, sel: Selection | null, lang: Lang): Subject 
     };
   }
   if (sel.kind !== "mun") {
-    const city = sel.kind === "city";
-    const props = (city ? ctx.cities?.props.get(sel.key) : ctx.hexByKey.get(sel.key)) ?? null;
-    const first = String(props?.m || "").split(",")[0]?.split(":")[0];
-    return {
-      kind: sel.kind,
-      props,
-      name: ctx.placeByCode.get(first)?.name ?? "—",
-      kicker: city
-        ? t("card.cityTitle", lang, { km: formatNumber(ctx.meta.city.areaKm2, 0, lang) })
-        : t("card.hexTitle", lang, { km: formatNumber(ctx.meta.hex.areaKm2, 0, lang) }),
-    };
+    const props = (sel.kind === "city" ? ctx.cities?.props.get(sel.key) : ctx.hexByKey.get(sel.key)) ?? null;
+    if (!props) return { kind: sel.kind, props, name: "—", kicker: "" };
+    const l = placeLabel(ctx, sel.kind, props, lang);
+    return { kind: sel.kind, props, name: l.name, kicker: l.context ? `${l.size} · ${l.context}` : l.size };
   }
   const place = ctx.placeByCode.get(sel.key);
   const props = ctx.muns?.props.get(sel.key) ?? null;

@@ -1,9 +1,10 @@
 import "./styles.css";
-import { renderHeadline, renderProfile, subjectOf } from "./card";
-import { buildLayerData, districtName, esc, sourceLabel, type Ctx } from "./context";
+import { placeLabel, renderHeadline, renderProfile, subjectOf } from "./card";
+import { buildLayerData, esc, sourceLabel, type Ctx } from "./context";
 import { formatValue } from "./format";
 import { detectLang, t, type Key } from "./i18n";
 import { CanaryInset } from "./inset";
+import { homePadding } from "./framing";
 import { renderLegend } from "./legend";
 import { AtlasMap, CANARIAS, CEUTA_MELILLA, PENINSULA } from "./map";
 import { renderLensSelect, renderRanking, renderViewSeg, setupSearch } from "./panel";
@@ -26,6 +27,8 @@ const padding = () =>
   isMobile()
     ? { top: 104, bottom: Math.round(innerHeight * 0.38) + 150, left: 12, right: 12 }
     : { top: 76, bottom: 64, left: 424, right: 48 };
+
+const home = () => homePadding(innerWidth, innerHeight, isMobile());
 
 async function boot(): Promise<void> {
   const url = readState(location.search);
@@ -66,6 +69,7 @@ async function boot(): Promise<void> {
     boundaries: boundaries as never,
     lang: state.lang,
     padding,
+    homePadding: home,
     onSelect: (sel) => select(sel, false),
     onHover: tooltip,
     onActiveChange: () => drawLegend(),
@@ -233,11 +237,10 @@ async function boot(): Promise<void> {
   function tooltip(props: Props | null, kind: Kind, point: { x: number; y: number }): void {
     const tip = $("tooltip");
     if (!props || isMobile()) { tip.hidden = true; return; }
-    const first = String(props.m || "").split(",")[0]?.split(":")[0];
-    const name = kind === "mun" ? String(props.n)
-      : kind === "dis" ? districtName(ctx, String(props.c), state.lang)
-      : (ctx.placeByCode.get(first)?.name ?? "—");
-    tip.innerHTML = `<strong>${esc(name)}</strong>${kind !== "mun" ? ` <span class="muted">⬡</span>` : ""}<br>${esc(formatValue(props[state.lens] as number | null, lens(), state.lang))}`;
+    const l = placeLabel(ctx, kind, props, state.lang);
+    tip.innerHTML = `<strong>${esc(l.name)}</strong>${l.context ? ` <span class="muted">· ${esc(l.context)}</span>` : ""}`
+      + `<br>${esc(formatValue(props[state.lens] as number | null, lens(), state.lang))}`
+      + (l.size ? `<div class="muted tip-size">⬡ ${esc(l.size)}</div>` : "");
     tip.hidden = false;
     const box = $("map").getBoundingClientRect();
     tip.style.left = `${Math.min(point.x + 14, box.width - tip.offsetWidth - 8)}px`;

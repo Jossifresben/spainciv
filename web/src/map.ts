@@ -46,6 +46,8 @@ export interface AtlasOptions {
   boundaries: FC;
   lang: Lang;
   padding: () => PaddingOptions;
+  /** framing for whole regions: the first view and the region chips */
+  homePadding: () => PaddingOptions;
   onSelect: (sel: Selection | null, props: Props | null) => void;
   onHover: (props: Props | null, kind: Kind, point: { x: number; y: number }) => void;
   onActiveChange: (kind: Kind) => void;
@@ -71,7 +73,7 @@ export class AtlasMap {
       container: o.container,
       style: baseStyle(),
       bounds: PENINSULA,
-      fitBoundsOptions: { padding: o.padding() },
+      fitBoundsOptions: { padding: o.homePadding() },
       hash: true,
       minZoom: 3.5,
       maxZoom: 12.5,
@@ -387,7 +389,7 @@ export class AtlasMap {
   }
 
   goTo(bounds: LngLatBoundsLike): void {
-    this.map.fitBounds(bounds, { padding: this.o.padding(), duration: 900 });
+    this.map.fitBounds(bounds, { padding: this.o.homePadding(), duration: 900 });
   }
 
   /** Base visibility of a layer kind for the current view: a constant or a zoom ramp. */

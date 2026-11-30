@@ -161,6 +161,7 @@ button.link:hover { text-decoration: underline; }
 
 .tooltip { position: fixed; z-index: 3; pointer-events: none; background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; line-height: 1.35; max-width: 260px; }
 .tooltip .muted { color: #c3c2b7; }
+.tooltip .tip-size { font-size: 11.5px; margin-top: 1px; }
 
 .maplibregl-ctrl-bottom-right { margin-bottom: 4px; }
 .maplibregl-ctrl-top-right { top: 60px; right: 6px; }
