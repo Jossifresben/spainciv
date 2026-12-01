@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 INE_LICENSE = "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)"
+INTERIOR_LICENSE = "Reuse permitted with attribution: \"Fuente: Ministerio del Interior\" (Ley 37/2007 and the Ministry's legal notice)"
 INE_CSV = "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/{t}.csv"
 INE_TABLE = "https://www.ine.es/jaxiT3/Tabla.htm?t={t}"
 
@@ -19,6 +20,7 @@ class Source:
     license: str
     title_es: str
     title_en: str
+    manual: bool = False  # the publisher blocks scripted downloads: fetch it once in a browser into the cache
 
 
 def _ine_table(id_: str, t: int, es: str, en: str) -> Source:
@@ -77,6 +79,38 @@ SOURCES: dict[str, Source] = {
             INE_LICENSE,
             "Cartografía digitalizada de secciones censales a 1 de enero de 2021",
             "Census-section boundaries at 1 January 2021",
+        ),
+        Source(
+            "ine_secciones_2023",
+            "https://www.ine.es/prodyser/cartografia/seccionado_2023.zip",
+            "seccionado_2023.zip",
+            "https://www.ine.es/prodyser/cartografia/seccionado_2023.zip",
+            "INE",
+            INE_LICENSE,
+            "Cartografía digitalizada de secciones censales a 1 de enero de 2023",
+            "Census-section boundaries at 1 January 2023",
+        ),
+        Source(
+            "interior_29n_dossier",
+            "https://resultados.29neleccionesgenerales.es/downloads/dossier/pro/es-ES.pdf",
+            "es-ES.pdf",
+            "https://resultados.29neleccionesgenerales.es/descargas",
+            "Ministerio del Interior",
+            INTERIOR_LICENSE,
+            "Elecciones generales del 29 de noviembre de 2026: informe de resultados provisionales (Congreso y Senado)",
+            "General election of 29 November 2026: provisional results report (Congress and Senate)",
+            manual=True,
+        ),
+        Source(
+            "interior_congreso_202307_mesa",
+            "https://infoelectoral.interior.gob.es/estaticos/docxl/apliextr/02202307_MESA.zip",
+            "02202307_MESA.zip",
+            "https://infoelectoral.interior.gob.es/es/elecciones-celebradas/area-de-descargas/",
+            "Ministerio del Interior",
+            INTERIOR_LICENSE,
+            "Elecciones al Congreso de 23 de julio de 2023: resultados por mesa electoral",
+            "Congress election of 23 July 2023: results by polling station",
+            manual=True,
         ),
         Source(
             "ine_secciones_2025",

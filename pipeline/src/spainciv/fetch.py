@@ -53,6 +53,9 @@ def fetch(source_id: str, *, cache: Path | None = None, manifest: Path = MANIFES
         raise KeyError(f"unknown source id: {source_id!r}")
     src = SOURCES[source_id]
     dest = (cache or cache_dir()) / "raw" / src.id / src.filename
+    if not dest.exists() and src.manual:
+        raise FileNotFoundError(f"{src.id}: the publisher blocks scripted downloads. Download {src.url} "
+                                f"in a browser (from {src.page}) and put it at {dest}")
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_suffix(dest.suffix + ".part")

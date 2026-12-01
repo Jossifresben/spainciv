@@ -2,7 +2,7 @@ import { districtName, esc, placeLine, rankOf, sourceLabel, type Ctx } from "./c
 import { formatInt, formatNumber, formatValue } from "./format";
 import { t } from "./i18n";
 import { groupLenses, profileRows } from "./profile";
-import { colorFor } from "./scale";
+import { categoryColor, colorFor, valueColor } from "./scale";
 import type { Kind, Lang, Lens, Props, Selection } from "./types";
 
 export interface CardHandlers {
@@ -67,11 +67,30 @@ export function subjectOf(ctx: Ctx, sel: Selection | null, lang: Lang): Subject 
   return { kind: "mun", props, name: props ? String(props.n) : (place?.name ?? sel.key), kicker: place ? placeLine(ctx, place.prov) : "" };
 }
 
-function hero(v: number | null, lens: Lens, kind: Kind, lang: Lang): string {
+/** The big value: a place's (props) or Spain's (props null). Winner lenses add the margin. */
+function hero(ctx: Ctx, props: Props | null, lens: Lens, kind: Kind, lang: Lang): string {
+  if (!props && lens.id === "flip") {
+    // Spain has no single "flip": count the places whose winner changed, on the finest layer loaded
+    const vals = ctx.muns?.values.get("flip") ?? ctx.hexValues.get("flip") ?? [];
+    const known = vals.filter((v) => typeof v === "string");
+    const changed = known.filter((v) => v !== "=").length;
+    const what = t(ctx.muns ? "legend.mun" : "legend.hex", lang, { n: formatInt(known.length, lang) });
+    return `<div class="card-hero"><span class="swatch" style="background:${categoryColor("PP", 20, lens)}"></span>
+      <div><div class="hero-value">${esc(formatInt(changed, lang))}</div>
+      <div class="hero-label">${esc(t("flip.national", lang, { what }))}</div></div></div>`;
+  }
+  const raw = props ? props[lens.id] : lens.national;
+  const v = typeof raw === "number" || typeof raw === "string" ? raw : null;
+  const nationalMargin = lens.id === "win23" ? ctx.meta.elections.nationalMargin23 : ctx.meta.elections.nationalMargin26;
+  const margin = props ? props[lens.id + "m"] : lens.id === "flip" ? null : nationalMargin;
+  const color = props ? valueColor(props, lens, lens.domain[kind])
+    : lens.scale === "categorical" ? categoryColor(v, margin, lens) : colorFor(typeof v === "number" ? v : null, lens, lens.domain[kind]);
+  const sub = lens.scale === "categorical" && typeof margin === "number" && v !== "=" && v !== "TIE"
+    ? `<div class="hero-sub">${esc(t("card.margin", lang, { p: formatNumber(margin, 1, lang) }))}</div>` : "";
   return `<div class="card-hero">
-      <span class="swatch ${v === null ? "nodata" : ""}" style="background:${colorFor(v, lens, lens.domain[kind])}"></span>
+      <span class="swatch ${v === null ? "nodata" : ""}" style="background:${color}"></span>
       <div><div class="hero-value">${esc(formatValue(v, lens, lang))}</div>
-      <div class="hero-label">${esc(t(`lens.${lens.id}.label` as never, lang))}</div></div>
+      <div class="hero-label">${esc(t(`lens.${lens.id}.label` as never, lang))}</div>${sub}</div>
     </div>`;
 }
 
@@ -83,7 +102,7 @@ export function renderHeadline(el: HTMLElement, ctx: Ctx, sel: Selection | null,
       <div class="card-kicker">${esc(t("spain.kicker", lang))}</div>
       <h2 class="card-title">${esc(t("spain.title", lang))}</h2>
       <p class="card-meta">${esc(t("card.population", lang))}: <strong>${esc(formatInt(ctx.meta.totals.population, lang))}</strong></p>
-      ${hero(lens.national, lens, "hex", lang)}
+      ${hero(ctx, null, lens, "hex", lang)}
       <p class="card-hint">${esc(t("card.empty", lang))}</p>`;
     return;
   }
@@ -131,7 +150,7 @@ export function renderHeadline(el: HTMLElement, ctx: Ctx, sel: Selection | null,
     <div class="card-kicker">${esc(s.kicker)}</div>
     <h2 class="card-title">${esc(s.name)}</h2>
     <p class="card-meta">${esc(t("card.population", lang))}: <strong>${esc(p.pop === null ? t("nodata", lang) : formatInt(Number(p.pop), lang))}</strong></p>
-    ${hero(v, lens, s.kind, lang)}
+    ${hero(ctx, p, lens, s.kind, lang)}
     <p class="card-compare">${compare}</p>
     ${extra}`;
   el.querySelector(".card-close")?.addEventListener("click", h.onClose);
@@ -164,7 +183,8 @@ export function renderProfile(el: HTMLElement, ctx: Ctx, sel: Selection | null, 
       const r = rows.get(l.id)!;
       const strip = !s ? "" : `<td class="strip-cell"><span class="strip">${
         r.tick === null ? "" : `<i class="tick" style="left:${pct(r.tick)}"></i>`}${
-        r.dot === null ? "" : `<i class="dot" style="left:${pct(r.dot)};background:${colorFor(r.value, l, l.domain[kind])}"></i>`}</span></td>`;
+        r.dot === null ? "" : `<i class="dot" style="left:${pct(r.dot)};background:${valueColor(s.props, l, l.domain[kind])}"></i>`}${
+        l.scale === "categorical" && r.value !== null ? `<i class="party-chip" style="background:${valueColor(s.props, l, l.domain[kind])}"></i>` : ""}</span></td>`;
       return `<tr class="${l.id === lens.id ? "on" : ""}" data-lens="${l.id}" tabindex="0">
         <th scope="row">${esc(t(`lens.${l.id}.label` as never, lang))}</th>
         <td class="num">${esc(formatValue(r.value, l, lang))}</td>${strip}</tr>`;
@@ -172,6 +192,7 @@ export function renderProfile(el: HTMLElement, ctx: Ctx, sel: Selection | null, 
   el.innerHTML = `<h3>${esc(t("profile.title", lang))}</h3>${key}${groups}
     ${s?.kind === "hex" || s?.kind === "city" ? `<p class="card-note">${esc(t("card.hexNote", lang))}</p>` : ""}
     ${s?.kind === "dis" ? `<p class="card-note">${esc(t("card.disNote", lang))}</p>` : ""}
+    ${["vote26", "vote23", "swing"].includes(lens.group) ? `<p class="card-note">${esc(t("card.voteNote", lang))}</p>` : ""}
     ${sourceLine(ctx, lens, lang)}`;
   el.querySelectorAll<HTMLElement>("tr[data-lens]").forEach((tr) => {
     const go = () => h.onLens(tr.dataset.lens!);

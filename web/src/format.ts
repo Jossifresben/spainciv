@@ -12,7 +12,23 @@ const UNITS: Record<string, Record<Lang, (n: string) => string>> = {
   eur: { es: (n) => `${n} €`, en: (n) => `€${n}` },
   people: { es: (n) => `${n} personas`, en: (n) => `${n} people` },
   index: { es: (n) => n, en: (n) => n },
+  pts: { es: (n) => `${n} p. p.`, en: (n) => `${n} pts` },
 };
+
+/** Party names for the winner lenses (the same in both languages). */
+export const PARTY_NAMES: Record<string, string> = {
+  PP: "PP", PSOE: "PSOE", VOX: "Vox", FA: "Frente Amplio", SUMAR: "Sumar", ERC: "ERC", JUNTS: "Junts",
+  BILDU: "EH Bildu", PNV: "PNV", BNG: "BNG", CC: "Coalición Canaria", COMPROMIS: "Compromís", UPN: "UPN",
+  CUP: "CUP", TE: "Teruel Existe", NC: "Nueva Canarias", PODEMOS: "Podemos", FO: "Frente Obrero", PAR: "PAR",
+  SY: "Soria ¡Ya!", XAV: "Por Ávila", ADELANTE: "Adelante Andalucía", SALF: "SALF",
+};
+
+/** A party id as shown: its name, "Tie", or "No change" (flips). */
+export function partyName(id: string, lang: Lang): string {
+  if (id === "TIE") return t("party.tie", lang);
+  if (id === "=") return t("flip.same", lang);
+  return PARTY_NAMES[id] ?? id;
+}
 
 export function formatNumber(v: number, decimals: number, lang: Lang): string {
   return new Intl.NumberFormat(LOCALE[lang], { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
@@ -25,7 +41,8 @@ export function formatInt(v: number, lang: Lang): string {
 }
 
 /** A lens value with its unit; missing is "no data", never 0. */
-export function formatValue(v: number | null | undefined, lens: Lens, lang: Lang, withUnit = true): string {
+export function formatValue(v: number | string | null | undefined, lens: Lens, lang: Lang, withUnit = true): string {
+  if (typeof v === "string") return partyName(v, lang);
   if (v === null || v === undefined || Number.isNaN(v)) return t("nodata", lang);
   let n = formatNumber(v, lens.decimals, lang);
   if (lens.scale === "diverging" && v > 0) n = "+" + n;

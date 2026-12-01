@@ -1,20 +1,21 @@
 export type Lang = "es" | "en";
 export type View = "auto" | "hex" | "mun";
-export type Scale = "log" | "linear" | "diverging";
+export type Scale = "log" | "linear" | "diverging" | "categorical";
 export type Domain = [number, number];
 /** Map layers: big hexagons, municipalities, census districts, and the ~1 km2 city hexagons. */
 export type Kind = "hex" | "mun" | "dis" | "city";
 
 export interface Lens {
   id: string;
-  group: "people" | "economy" | "work" | "households" | "housing" | "land";
+  group: "people" | "economy" | "work" | "households" | "housing" | "vote26" | "vote23" | "swing" | "land";
   unit: string;
   scale: Scale;
   decimals: number;
   level: "sec" | "mun" | "dem";
   year: number;
   sources: string[];
-  national: number | null;
+  /** Spain's value; a party id for the winner lenses */
+  national: number | string | null;
   domain: Record<Kind, Domain>;
   coverage: Record<Kind, number>;
   /** sections that took their municipality's value; null where nothing is ever imputed */
@@ -32,6 +33,8 @@ export interface Source {
   publisher: string;
   title_es: string;
   title_en: string;
+  /** downloaded by hand: the publisher blocks scripted downloads */
+  manual?: boolean;
 }
 
 export interface Meta {
@@ -41,6 +44,12 @@ export interface Meta {
   districts: { count: number; named: number; municipalities: number; all: number };
   /** Census 2021 section file: sections under 100 people have every indicator hidden by INE */
   census: { sections: number; people: number; placedPeople: number; hiddenSections: number; hiddenPeople: number; municipalities: number };
+  /** general elections: 2026 provisional count (municipalities, districts in some cities), 2023 by section */
+  elections: {
+    municipalities26: number; notCounted26: string[]; districtCities26: string[]; districtCityNames26: string[]; districts26: number;
+    sections23: number; placedVoters23: number; electorate23: number;
+    nationalMargin26: number | null; nationalMargin23: number | null; parties: string[];
+  };
   totals: { population: number; municipalities: number; sections: number; unmatchedPadronCodes: string[] };
   lenses: Lens[];
   sources: Source[];

@@ -32,3 +32,18 @@ describe("formatValue", () => {
     expect(formatValue(undefined, lens({}), "en")).toBe("no data");
   });
 });
+
+describe("party values", () => {
+  const win = { id: "win26", unit: "party", scale: "categorical", decimals: 1 } as unknown as Lens;
+  const swing = { id: "dpp", unit: "pts", scale: "diverging", decimals: 1 } as unknown as Lens;
+  it("names parties, ties and unchanged places in both languages", () => {
+    expect(formatValue("BILDU", win, "es")).toBe("EH Bildu");
+    expect(formatValue("TIE", win, "en")).toBe("Tie");
+    expect(formatValue("=", win, "es")).toBe("Sin cambio");
+    expect(formatValue(null, win, "en")).toBe("no data");
+  });
+  it("writes changes in points with a sign", () => {
+    expect(formatValue(3.25, swing, "en")).toBe("+3.3 pts");
+    expect(formatValue(-1.5, swing, "es")).toBe("−1,5 p. p.");
+  });
+});

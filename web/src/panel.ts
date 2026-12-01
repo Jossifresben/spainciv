@@ -1,5 +1,5 @@
 import { esc, type Ctx } from "./context";
-import { formatValue } from "./format";
+import { formatNumber, formatValue } from "./format";
 import { t } from "./i18n";
 import { groupLenses } from "./profile";
 import { searchPlaces } from "./search";
@@ -31,15 +31,21 @@ export function renderRanking(el: HTMLElement, ctx: Ctx, lens: Lens, lang: Lang,
     el.innerHTML = `<h3>${esc(t("rank.title", lang))}</h3><p class="muted">${esc(t("loading", lang))}</p>`;
     return;
   }
+  const party = lens.scale === "categorical";
+  // winner lenses rank by margin: widest wins and closest races (a flip, or a tie, has no margin to rank)
+  const key = party ? lens.id + "m" : lens.id;
   const rows = [...ctx.muns.props.values()]
-    .filter((p) => (Number(p.pop) || 0) >= RANK_MIN_POP && p[lens.id] !== null)
-    .sort((a, b) => Number(b[lens.id]) - Number(a[lens.id]));
+    .filter((p) => (Number(p.pop) || 0) >= RANK_MIN_POP && typeof p[key] === "number")
+    .sort((a, b) => Number(b[key]) - Number(a[key]));
+  const shown = (p: (typeof rows)[number]) => party
+    ? `${formatValue(p[lens.id] as string, lens, lang)} +${formatNumber(Number(p[key]), 1, lang)}`
+    : formatValue(p[lens.id] as number, lens, lang);
   const item = (p: (typeof rows)[number]) =>
-    `<li><button class="link" data-place="${esc(p.c)}">${esc(p.n)}</button><span class="num">${esc(formatValue(p[lens.id] as number, lens, lang))}</span></li>`;
+    `<li><button class="link" data-place="${esc(p.c)}">${esc(p.n)}</button><span class="num">${esc(shown(p))}</span></li>`;
   el.innerHTML = `<h3>${esc(t("rank.title", lang))}</h3><p class="muted">${esc(t("rank.note", lang))}</p>
     <div class="rank-cols">
-      <div><div class="rank-head">${esc(t("rank.top", lang))}</div><ol>${rows.slice(0, 5).map(item).join("")}</ol></div>
-      <div><div class="rank-head">${esc(t("rank.bottom", lang))}</div><ol>${rows.slice(-5).reverse().map(item).join("")}</ol></div>
+      <div><div class="rank-head">${esc(t(party ? "rank.widest" : "rank.top", lang))}</div><ol>${rows.slice(0, 5).map(item).join("")}</ol></div>
+      <div><div class="rank-head">${esc(t(party ? "rank.closest" : "rank.bottom", lang))}</div><ol>${rows.slice(-5).reverse().map(item).join("")}</ol></div>
     </div>`;
   el.querySelectorAll<HTMLElement>("[data-place]").forEach((b) => b.addEventListener("click", () => onPlace(b.dataset.place!)));
 }

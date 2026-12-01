@@ -1,16 +1,17 @@
 import "./styles.css";
 import { placeLabel, renderHeadline, renderProfile, subjectOf } from "./card";
-import { buildLayerData, esc, sourceLabel, type Ctx } from "./context";
-import { formatValue } from "./format";
+import { buildLayerData, esc, sourceLabel, type Ctx, type Value } from "./context";
+import { formatNumber, formatValue } from "./format";
 import { detectLang, t, type Key } from "./i18n";
 import { CanaryInset } from "./inset";
 import { homePadding } from "./framing";
 import { renderLegend } from "./legend";
+import { renderPartyLegend } from "./legend-party";
 import { AtlasMap, CANARIAS, CEUTA_MELILLA, PENINSULA } from "./map";
 import { renderLensSelect, renderRanking, renderViewSeg, setupSearch } from "./panel";
 import { makeDistrictPlaces, makePlaces } from "./search";
 import type { Kind, Lang, Meta, PlacesFile, Props, Selection, View } from "./types";
-import { colorFor } from "./scale";
+import { categoryColor, colorFor, valueColor } from "./scale";
 import { loadSavedView, saveView } from "./lastview";
 import { setupSheet } from "./sheet";
 import { readState, writeState } from "./url";
@@ -66,7 +67,7 @@ async function boot(): Promise<void> {
     placeByCode: new Map(places.map((p) => [p.code, p])),
     placesFile,
     hexByKey: new Map(hexes.features.map((f) => [String(f.properties.h), f.properties])),
-    hexValues: new Map(meta.lenses.map((l) => [l.id, hexes.features.map((f) => f.properties[l.id] as number | null)])),
+    hexValues: new Map(meta.lenses.map((l) => [l.id, hexes.features.map((f) => f.properties[l.id] as Value)])),
     muns: null,
     cities: null,
     districts: null,
@@ -115,8 +116,11 @@ async function boot(): Promise<void> {
     const values = layer ? layer.values.get(state.lens)! : ctx.hexValues.get(state.lens)!;
     const s = subjectOf(ctx, state.sel, state.lang);
     const v = s?.props?.[state.lens];
-    const place = s?.props ? { name: s.name, value: typeof v === "number" ? v : null } : null;
-    renderLegend({ el: $("legend"), lens: lens(), kind, values, lang: state.lang, source: sourceLabel(ctx, lens()), place, onHover: (r) => atlas.highlight(r) });
+    const place = s?.props ? { name: s.name, value: typeof v === "number" || typeof v === "string" ? v : null } : null;
+    const common = { el: $("legend"), lens: lens(), kind, values, lang: state.lang, source: sourceLabel(ctx, lens()), place };
+    if (lens().scale === "categorical") renderPartyLegend({ ...common, onHover: (p) => atlas.highlight(p) });
+    else renderLegend({ ...common, values: values.map((v) => (typeof v === "number" ? v : null)),
+      place: place && { name: place.name, value: typeof place.value === "number" ? place.value : null }, onHover: (r) => atlas.highlight(r) });
   }
 
   const cardHandlers = {
@@ -140,13 +144,15 @@ async function boot(): Promise<void> {
     const l = lens();
     const s = subjectOf(ctx, state.sel, state.lang);
     const raw = s ? s.props?.[l.id] : l.national;
-    const v = typeof raw === "number" ? raw : null;
+    const v = typeof raw === "number" || typeof raw === "string" ? raw : null;
+    const color = s ? valueColor(s.props, l, l.domain[s.kind]) : l.scale === "categorical"
+      ? categoryColor(l.national, ctx.meta.elections[l.id === "win23" ? "nationalMargin23" : "nationalMargin26"], l)
+      : colorFor(typeof v === "number" ? v : null, l, l.domain.hex);
     const name = s ? s.name : t("spain.title", state.lang);
     const where = s ? s.kicker : t("spain.kicker", state.lang);
-    const kind = s?.kind ?? "hex";
     $("peek").innerHTML = `<div class="peek-text">
         <div class="peek-name"><strong>${esc(name)}</strong>${where ? ` <span class="muted">· ${esc(where)}</span>` : ""}</div>
-        <div class="peek-value"><span class="swatch-sm${v === null ? " nodata" : ""}" style="background:${colorFor(v, l, l.domain[kind])}"></span>
+        <div class="peek-value"><span class="swatch-sm${v === null ? " nodata" : ""}" style="background:${color}"></span>
           <strong>${esc(formatValue(v, l, state.lang))}</strong> <span class="muted">${esc(t(`lens.${l.id}.label` as Key, state.lang))}</span></div>
       </div>
       <button class="peek-search" aria-label="${esc(t("search.open", state.lang))}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`;
@@ -293,7 +299,9 @@ async function boot(): Promise<void> {
     if (!props || isMobile()) { tip.hidden = true; return; }
     const l = placeLabel(ctx, kind, props, state.lang);
     tip.innerHTML = `<strong>${esc(l.name)}</strong>${l.context ? ` <span class="muted">· ${esc(l.context)}</span>` : ""}`
-      + `<br>${esc(formatValue(props[state.lens] as number | null, lens(), state.lang))}`
+      + `<br>${esc(formatValue(props[state.lens] as Value, lens(), state.lang))}${
+        typeof props[state.lens + "m"] === "number" && props[state.lens] !== "=" && props[state.lens] !== "TIE"
+          ? ` <span class="muted">· ${esc(t("card.margin", state.lang, { p: formatNumber(props[state.lens + "m"] as number, 1, state.lang) }))}</span>` : ""}`
       + (l.size ? `<div class="muted tip-size">⬡ ${esc(l.size)}</div>` : "");
     tip.hidden = false;
     const box = $("map").getBoundingClientRect();

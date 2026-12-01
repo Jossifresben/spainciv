@@ -108,6 +108,18 @@
     "title_en": "Census-section boundaries at 1 January 2021"
   },
   {
+    "id": "ine_secciones_2023",
+    "url": "https://www.ine.es/prodyser/cartografia/seccionado_2023.zip",
+    "page": "https://www.ine.es/prodyser/cartografia/seccionado_2023.zip",
+    "retrieved": "2026-12-01",
+    "bytes": 64929708,
+    "sha256": "7a15e700a4592d793230441cfcb4b72e40979998aef019ca644389271886bf1f",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Cartografía digitalizada de secciones censales a 1 de enero de 2023",
+    "title_en": "Census-section boundaries at 1 January 2023"
+  },
+  {
     "id": "ine_secciones_2025",
     "url": "https://www.ine.es/prodyser/cartografia/seccionado_2025.zip",
     "page": "https://www.ine.es/prodyser/cartografia/seccionado_2025.zip",
@@ -118,6 +130,30 @@
     "publisher": "INE",
     "title_es": "Cartografía digitalizada de secciones censales a 1 de enero de 2025",
     "title_en": "Census-section boundaries at 1 January 2025"
+  },
+  {
+    "id": "interior_29n_dossier",
+    "url": "https://resultados.29neleccionesgenerales.es/downloads/dossier/pro/es-ES.pdf",
+    "page": "https://resultados.29neleccionesgenerales.es/descargas",
+    "retrieved": "2026-12-01",
+    "bytes": 18493959,
+    "sha256": "d0e8f5a93dc92fe4f4707e713fd028d34fa9d02fff5d1d612f939923ea0ad350",
+    "license": "Reuse permitted with attribution: \"Fuente: Ministerio del Interior\" (Ley 37/2007 and the Ministry's legal notice)",
+    "publisher": "Ministerio del Interior",
+    "title_es": "Elecciones generales del 29 de noviembre de 2026: informe de resultados provisionales (Congreso y Senado)",
+    "title_en": "General election of 29 November 2026: provisional results report (Congress and Senate)"
+  },
+  {
+    "id": "interior_congreso_202307_mesa",
+    "url": "https://infoelectoral.interior.gob.es/estaticos/docxl/apliextr/02202307_MESA.zip",
+    "page": "https://infoelectoral.interior.gob.es/es/elecciones-celebradas/area-de-descargas/",
+    "retrieved": "2026-12-01",
+    "bytes": 4578794,
+    "sha256": "e78fc231326a03cf67bbec87b7100ea0c8c46859daa1b2a631c06daaaf1717f8",
+    "license": "Reuse permitted with attribution: \"Fuente: Ministerio del Interior\" (Ley 37/2007 and the Ministry's legal notice)",
+    "publisher": "Ministerio del Interior",
+    "title_es": "Elecciones al Congreso de 23 de julio de 2023: resultados por mesa electoral",
+    "title_en": "Congress election of 23 July 2023: results by polling station"
   },
   {
     "id": "osm_districts",

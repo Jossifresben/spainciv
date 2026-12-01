@@ -79,6 +79,43 @@ def _wide(agg: pd.DataFrame, key: str) -> pd.DataFrame:
     return finalize(agg, key).pivot(index=key, columns="lens", values="value")
 
 
+def overlay_pieces(old_sections, sections25, hexes_proj: dict, cells, split: set[str]) -> dict[str, pd.DataFrame]:
+    """Pieces [sec, hex, share] placing an older section map on the 2025 map's places.
+
+    'hex': the big hexagons the 2025 pass kept; 'city': city cells (and big hexagons outside
+    cities); 'dis': 2025 census districts of the same municipality. Shares are area shares.
+    """
+    coarse, fine, dis = [], [], []
+    for f in FRAMES:
+        s = in_frame(old_sections, f)
+        coarse.append(fixed_cell_shares(s, hexes_proj[f]))
+        city = cells[cells.frame == f]
+        if len(city):
+            fine.append(fixed_cell_shares(s, city.to_crs(FRAMES[f].crs)))
+        districts = in_frame(sections25, f, simplify_m=0).dissolve("dist")[["mun", "geometry"]].reset_index()
+        dis.append(district_shares(in_frame(old_sections, f, simplify_m=0), districts))
+    coarse, fine, dis = (pd.concat(x, ignore_index=True) for x in (coarse, fine, dis))
+    return {"hex": coarse, "city": mixed_pieces(coarse, fine, split), "dis": dis}
+
+
+def spread_terms(terms: pd.DataFrame, pieces: dict[str, pd.DataFrame], cell_ids: set[str]) -> dict[str, pd.DataFrame]:
+    """Section terms [sec, lens, num, den] summed onto each kind of place: {'hex', 'city', 'mun', 'dis', 'ES'}."""
+    units = terms.rename(columns={"sec": "unit"})
+
+    def spread(p: pd.DataFrame) -> pd.DataFrame:
+        return aggregate(units, p.rename(columns={"sec": "unit", "share": "w"}))
+
+    city = spread(pieces["city"])
+    by_mun = terms.assign(hex=terms.sec.str[:5]).groupby(["hex", "lens"], as_index=False)[["num", "den"]].sum()
+    return {
+        "hex": spread(pieces["hex"]),
+        "city": city[city.hex.isin(cell_ids)],
+        "mun": by_mun,
+        "dis": spread(pieces["dis"]),
+        "ES": terms.assign(hex="ES").groupby(["hex", "lens"], as_index=False)[["num", "den"]].sum(),
+    }
+
+
 def census_values(csv: Path, sections21, sections25, hexes_proj: dict, cells, split: set[str]) -> dict:
     """Census lens values for every kind of place on the 2025 map.
 
@@ -86,36 +123,21 @@ def census_values(csv: Path, sections21, sections25, hexes_proj: dict, cells, sp
     """
     c = read_census(csv)
     terms = census_terms(c)
-    units = terms.rename(columns={"sec": "unit"})
-    coarse, fine, dis = [], [], []
-    for f in FRAMES:
-        s = in_frame(sections21, f)
-        coarse.append(fixed_cell_shares(s, hexes_proj[f]))
-        city = cells[cells.frame == f]
-        if len(city):
-            fine.append(fixed_cell_shares(s, city.to_crs(FRAMES[f].crs)))
-        districts = in_frame(sections25, f, simplify_m=0).dissolve("dist")[["mun", "geometry"]].reset_index()
-        dis.append(district_shares(in_frame(sections21, f, simplify_m=0), districts))
-    coarse, fine, dis = (pd.concat(x, ignore_index=True) for x in (coarse, fine, dis))
-
-    def spread(pieces: pd.DataFrame) -> pd.DataFrame:
-        return aggregate(units, pieces.rename(columns={"sec": "unit", "share": "w"}))
-
-    city = spread(mixed_pieces(coarse, fine, split))
-    by_mun = terms.assign(mun=terms.sec.str[:5]).groupby(["mun", "lens"], as_index=False)[["num", "den"]].sum()
+    pieces = overlay_pieces(sections21, sections25, hexes_proj, cells, split)
+    agg = spread_terms(terms, pieces, set(cells.hex))
     hidden = c.t6_1.isna()
     return {
-        "hex": _wide(spread(coarse), "hex"),
-        "city": _wide(city[city.hex.isin(set(cells.hex))], "hex"),
-        "mun": _wide(by_mun, "mun"),
-        "dis": _wide(spread(dis), "hex"),
-        "national": _wide(terms.assign(k="ES").groupby(["k", "lens"], as_index=False)[["num", "den"]].sum(), "k").iloc[0].to_dict(),
+        "hex": _wide(agg["hex"], "hex"),
+        "city": _wide(agg["city"], "hex"),
+        "mun": _wide(agg["mun"], "hex"),
+        "dis": _wide(agg["dis"], "hex"),
+        "national": _wide(agg["ES"], "hex").iloc[0].to_dict(),
         "stats": {
             "sections": int(len(c)),
             "people": int(c.t1_1.sum()),
-            "placedPeople": int(c.t1_1[c.index.isin(set(coarse.sec))].sum()),
+            "placedPeople": int(c.t1_1[c.index.isin(set(pieces["hex"].sec))].sum()),
             "hiddenSections": int(hidden.sum()),
             "hiddenPeople": int(c.t1_1[hidden].sum()),
-            "municipalities": int(by_mun.mun.nunique()),
+            "municipalities": int(agg["mun"].hex.nunique()),
         },
     }

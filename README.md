@@ -13,7 +13,7 @@
 
 ![Hexpaña: population density of Spain on a mosaic of equal-area hexagons](docs/img/spain-density.jpg)
 
-Hexpaña is an interactive, bilingual (Spanish/English) map for exploring Spain: who lives where, how old they are, what they earn and from what, whether they have work and higher education, how unequal it is, what households and homes look like, and what the land is like. Every number is computed by a reproducible pipeline from recorded public sources, and the map shows where each one comes from.
+Hexpaña is an interactive, bilingual (Spanish/English) map for exploring Spain: who lives where, how old they are, what they earn and from what, whether they have work and higher education, how unequal it is, what households and homes look like, how they voted in 2023 and 2026, and what the land is like. Every number is computed by a reproducible pipeline from recorded public sources, and the map shows where each one comes from.
 
 It works at four levels of detail, and you move between them by zooming:
 
@@ -43,6 +43,9 @@ It works at four levels of detail, and you move between them by zooming:
 | Work and education | Unemployment rate · Employment rate · Higher education | INE Census 2021, indicators per census section | 2021 | census section |
 | Households | Household size · Single-person households | INE Income Atlas, demographics (30832) | 2024 | census section |
 | Housing | Second and empty homes · Rented homes | INE Census 2021, indicators per census section | 2021 | census section |
+| Election 2026 | Winner (shaded by margin) · Turnout · PP · PSOE · Vox · Frente Amplio | Interior Ministry, provisional results report (29 November 2026) | 2026 | municipality; district in Madrid, Barcelona, Sevilla, Bilbao |
+| Election 2023 | Winner (shaded by margin) · Turnout · PP · PSOE · Vox · Sumar | Interior Ministry, final results per polling station (23 July 2023) | 2023 | census section |
+| Change 2023–2026 | Where the winner changed · Turnout · PP · PSOE · Vox (points) | both of the above | 2023→2026 | municipality; district in those four cities |
 | Land | Average elevation · Average slope | Copernicus DEM GLO-90 (90 m) | 2021 release | 90 m pixel |
 
 In the app you can:
@@ -79,10 +82,17 @@ OpenStreetMap districts ────┘        ─► allocate additive terms �
    - Those sections are the 36,333 of 1 January 2021, not the 2025 ones: 338 of them (274,092 people) no longer exist under the same code. So they get their own overlay onto the hexagons and city cells the 2025 pass kept. All 47,400,798 census residents are placed.
    - Municipalities add up their 2021 sections by code. Districts receive the 2021 sections by the area inside their 2025 outline, because 170 of 10,455 district codes cover a different territory four years later.
    - INE hides every indicator in sections under 100 residents (1,363 sections, 76,354 people). Nothing is imputed, so 1,357 small municipalities show no census data.
-9. **Ratios done right.** Every lens is a numerator over a denominator of quantities that add up (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Income-source shares are weighted by euros of gross income, not by residents. Gini, the one non-additive measure, is shown for hexagons as the population-weighted mean of their sections, and the app says so.
-10. **Missing is never zero.** INE's suppressed values stay missing. A section without its own Income Atlas value takes its municipality's (the About page counts these). If both are missing, the place is hatched as "no data".
-11. **One colour scale on screen.** Each level has its own 2nd–98th-percentile scale. As finer levels fade in, every visible fill blends to the finest level's scale, so a single legend reads the whole screen. The ramps are one blue hue, or red–grey–blue for population change.
-12. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if Spanish and English ever differ in keys.
+9. **General elections** (`elections.py`, `votes.py`).
+   - 2026 is read from the Interior Ministry's provisional results report, a 1,898-page PDF that lists every municipality and the districts of seven big cities. Nothing is used until it adds up: in each municipality lists + blank + invalid = voters; the municipalities add up, list by list, to all 52 province pages; the provinces add up to Spain. Regional lists are grouped into national ones as the Ministry does, and the grouping reproduces all 48 national lines of the report exactly.
+   - Names are matched to INE codes within each province by spelling; 10 need a rule (accents, articles) or an explicit alias, and the build logs each one. La Vansa i Fórnols (Lleida) was not counted and shows as no data.
+   - City districts are paired with our census districts by name, and each pair's electorate must be within −20% / +25% of 2023's. Madrid (21), Barcelona (10), Sevilla (11) and Bilbao (8) pass; Málaga, València and Zaragoza stay at municipality level.
+   - 2023 comes from the final results per polling station (fixed-width files), placed by 2023 census section like the 2021 census: 99.86% of the electorate is placed; 47 sections missing from INE's 2023 map count only in their municipality.
+   - Shares are of valid votes (lists plus blank), as the Ministry computes them; neither count includes votes cast from abroad. UPN-PP counts with the PP in 2026, and in the change lenses UPN is added to 2023's PP.
+   - The winner lenses colour each place by the party with most votes, paler the closer the result (full colour at 20+ points). The party colours were checked with a colour-blindness validator for every pair of parties that border each other on the map more than ten times.
+10. **Ratios done right.** Every lens is a numerator over a denominator of quantities that add up (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Income-source shares are weighted by euros of gross income, not by residents. Gini, the one non-additive measure, is shown for hexagons as the population-weighted mean of their sections, and the app says so.
+11. **Missing is never zero.** INE's suppressed values stay missing. A section without its own Income Atlas value takes its municipality's (the About page counts these). If both are missing, the place is hatched as "no data".
+12. **One colour scale on screen.** Each level has its own 2nd–98th-percentile scale. As finer levels fade in, every visible fill blends to the finest level's scale, so a single legend reads the whole screen. The ramps are one blue hue, or red–grey–blue for population change.
+13. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if Spanish and English ever differ in keys.
 
 ## Data sources and licences
 
@@ -93,6 +103,9 @@ OpenStreetMap districts ────┘        ─► allocate additive terms �
 | Population and Housing Census 2021, indicators per census section | INE | unemployment, employment, education, place of birth, housing | Reuse with attribution ("Fuente: INE") |
 | Census-section boundaries, 1 Jan 2025 | INE | every boundary on the map | Reuse with attribution ("Fuente: INE") |
 | Census-section boundaries, 1 Jan 2021 | INE | placing the Census 2021 sections on the map | Reuse with attribution ("Fuente: INE") |
+| Census-section boundaries, 1 Jan 2023 | INE | placing the 2023 election sections on the map | Reuse with attribution ("Fuente: INE") |
+| Provisional results report, general election of 29 Nov 2026 (PDF) | Interior Ministry | 2026 election lenses | Reuse with attribution ("Fuente: Ministerio del Interior") |
+| Congress results per polling station, 23 Jul 2023 (`02202307_MESA.zip`) | Interior Ministry | 2023 election lenses | Reuse with attribution ("Fuente: Ministerio del Interior") |
 | Copernicus DEM GLO-90 (2021 release, via AWS open data) | ESA / Copernicus | elevation and slope | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA |
 | Level-9 administrative boundaries (via Overpass) | OpenStreetMap | district names | ODbL 1.0, © OpenStreetMap contributors |
 | Terrain tiles (in the browser) | Mapterhorn | relief shading | open sources, see [mapterhorn.com/attribution](https://mapterhorn.com/attribution) |
@@ -106,7 +119,7 @@ Requirements: Node ≥ 20 and [uv](https://docs.astral.sh/uv/).
 cd web && npm install && npm run dev        # http://localhost:5173
 ```
 
-The built data is committed in `web/public/data/`, so the site runs without the pipeline. To rebuild the data, run the command below. The first time it downloads about 3 GB from INE and 330 MB of elevation tiles into `~/.cache/spainciv`; after that it takes about a minute.
+The built data is committed in `web/public/data/`, so the site runs without the pipeline. To rebuild the data, run the command below. The first time it downloads about 3 GB from INE and 330 MB of elevation tiles into `~/.cache/spainciv`; after that it takes about a minute and a half. The two Interior Ministry files must be downloaded once by hand, because the Ministry's sites block scripted downloads; the build says where to put them.
 
 ```bash
 cd pipeline && uv run python -m spainciv.build
@@ -123,7 +136,7 @@ cd web && npm test                          # 40 tests
 
 ```
 pipeline/                    Python data pipeline (uv)
-  src/spainciv/              sources, fetch, ine, hexgrid, geometry, allocate, cities, census, osm, dem, lenses, export, build
+  src/spainciv/              sources, fetch, ine, hexgrid, geometry, allocate, cities, census, elections, votes, osm, dem, lenses, export, build
   tests/                     unit tests + checks on the real built data (-m data)
   manifest.json              provenance of every input (URL, date, size, SHA-256)
   dem_tiles.json             the 98 elevation tiles and their hashes
@@ -176,7 +189,7 @@ The second version was built the same evening:
 - Ceuta and Melilla on the main map;
 - the deployment.
 
-The third round, on 1 December 2026, added the Census 2021 lenses (work, education, housing, place of birth) and the income-source and low-income lenses. It was built with Claude Fable 5.2.
+The third round, on 1 December 2026, added the Census 2021 lenses (work, education, housing, place of birth) and the income-source and low-income lenses. It was built with Claude Fable 5.2. The same day, the general elections of 2023 and 2026 and the change between them were added with Claude Opus 5.5.
 
 ## Known limitations
 
@@ -187,13 +200,15 @@ The third round, on 1 December 2026, added the Census 2021 lenses (work, educati
 - Pensions and unemployment benefits as a share of income have no data for the Basque Country.
 - "Low-income population" comes from tax records. It is not the official at-risk-of-poverty rate.
 - "Foreign nationals" measures nationality (2024); "Born abroad" measures place of birth (2021).
+- The 2026 election results are the provisional count; the official result is the one the electoral boards proclaim. They exist per municipality, and per district only in Madrid, Barcelona, Sevilla and Bilbao; elsewhere a city's hexagons all show the city's result.
+- UPN-PP counts with the PP in 2026; compared with 2023, UPN is added to 2023's PP. Sumar (2023) and Frente Amplio (2026) are not compared.
 - The Copernicus DEM is a surface model: in cities and forests it includes buildings and trees.
 - District names cover 133 of 3,392 districts. The rest are numbered, as INE publishes them.
 - The app is light mode only.
 
 ## En español
 
-Hexpaña es un mapa interactivo y bilingüe para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y de qué, si tiene trabajo y estudios, cuánta desigualdad hay, cómo son sus hogares y sus viviendas y cómo es su territorio. Funciona en cuatro niveles que se recorren con el zoom:
+Hexpaña es un mapa interactivo y bilingüe para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y de qué, si tiene trabajo y estudios, cuánta desigualdad hay, cómo son sus hogares y sus viviendas, cómo votó en 2023 y 2026 y cómo es su territorio. Funciona en cuatro niveles que se recorren con el zoom:
 - hexágonos de igual superficie para todo el país;
 - los 8.132 municipios, con sus cifras oficiales;
 - los distritos censales de las ciudades (Arganzuela, Chamberí, Gràcia, Triana…), con sus cifras oficiales y su puesto en la ciudad;

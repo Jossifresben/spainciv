@@ -33,6 +33,9 @@ function render(meta: Meta, lang: Lang): void {
     chidden: formatInt(meta.census.hiddenSections, lang),
     chiddenPeople: formatInt(meta.census.hiddenPeople, lang),
     cmissing: formatInt(meta.totals.municipalities - meta.census.municipalities, lang),
+    vcities: meta.elections.districtCityNames26.join(", "),
+    vdist: formatInt(meta.elections.districts26, lang),
+    v23: formatInt(meta.elections.sections23, lang),
     d: date,
   };
   const P = (k: AboutKey) => `<p>${fill(A(k), vars)}</p>`;
@@ -40,7 +43,7 @@ function render(meta: Meta, lang: Lang): void {
   const lensRows = meta.lenses.map((l) => `<tr>
       <th scope="row">${esc(t(`lens.${l.id}.label` as never, lang))}</th>
       <td class="num">${l.year}</td>
-      <td class="num">${esc(formatValue(l.national, l, lang))}</td>
+      <td class="num">${l.id === "flip" ? "—" : esc(formatValue(l.national, l, lang))}</td>
       <td class="num">${esc(formatInt(l.coverage.mun, lang))} / ${esc(formatInt(meta.totals.municipalities, lang))}</td>
       <td class="num">${l.imputedSections === null ? "—" : esc(formatInt(l.imputedSections, lang))}</td>
       <td>${l.sources.map((id) => src(id)).filter((s) => s).map((s) => `<a href="${esc(s!.page)}" target="_blank" rel="noopener">${esc(s!.id)}</a>`).join(", ")}</td>
@@ -50,7 +53,8 @@ function render(meta: Meta, lang: Lang): void {
       <td>${esc(s.retrieved)}</td>
       <td class="num">${esc(formatNumber(s.bytes / 1e6, 1, lang))} MB</td>
       <td class="mono" title="${esc(s.sha256)}">${esc(s.sha256.slice(0, 16))}…</td>
-      <td>${s.publisher === "INE" ? `<a href="https://www.ine.es/aviso_legal" target="_blank" rel="noopener">${esc(A("ineLicense"))}</a>` : esc(s.license)}</td>
+      <td>${s.publisher === "INE" ? `<a href="https://www.ine.es/aviso_legal" target="_blank" rel="noopener">${esc(A("ineLicense"))}</a>`
+        : s.publisher === "Ministerio del Interior" ? esc(A("interiorLicense")) : esc(s.license)}${s.manual ? ` <span class="muted">${esc(A("manualNote"))}</span>` : ""}</td>
     </tr>`).join("");
 
   document.documentElement.lang = lang;
@@ -62,7 +66,7 @@ function render(meta: Meta, lang: Lang): void {
     <p class="lead">${esc(A("intro"))}</p>
     <h2>${esc(A("authorTitle"))}</h2><p>${A("author")}</p>
     <h2>${esc(A("creditTitle"))}</h2><p>${A("credit")}</p>
-    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}${P("how7")}${P("how8")}${P("how9")}
+    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}${P("how7")}${P("how8")}${P("how9")}${P("how10")}
     <h2>${esc(A("lensesTitle"))}</h2>
     <div class="table-wrap"><table class="data-table"><thead><tr>
       <th>${esc(A("colLens"))}</th><th class="num">${esc(A("colYear"))}</th><th class="num">${esc(A("colSpain"))}</th>
@@ -74,7 +78,7 @@ function render(meta: Meta, lang: Lang): void {
       <th>${esc(A("colTitle"))}</th><th>${esc(A("colRetrieved"))}</th><th class="num">${esc(A("colSize"))}</th>
       <th>${esc(A("colSha"))}</th><th>${esc(A("colLicense"))}</th>
     </tr></thead><tbody>${sourceRows}</tbody></table></div>
-    <h2>${esc(A("limitsTitle"))}</h2><ul>${(["limit1", "limit2", "limit3", "limit4", "limit5", "limit6", "limit7"] as const).map((k) => `<li>${fill(A(k), vars)}</li>`).join("")}</ul>
+    <h2>${esc(A("limitsTitle"))}</h2><ul>${(["limit1", "limit2", "limit3", "limit4", "limit5", "limit6", "limit7", "limit8"] as const).map((k) => `<li>${fill(A(k), vars)}</li>`).join("")}</ul>
     <h2>${esc(A("techTitle"))}</h2>${P("tech")}
     <h2>${esc(A("licenseTitle"))}</h2>${P("license")}
     <h2>${esc(A("citeTitle"))}</h2><p class="cite">${A("cite")}</p>

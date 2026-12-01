@@ -22,15 +22,17 @@ from .geometry import REPO, extract, in_frame, land_km2, load_sections, simplifi
 from .hexgrid import FRAMES, HEX_R
 from .ine import read_adrh, read_padron
 from .lenses import (
-    ADRH_INDICATORS, CENSO, DEMO, FUENTES, GINI, LENSES, PADRON, POP, RENTA, SECC, SECC21, UMBRALES,
+    ADRH_INDICATORS, CENSO, DEMO, FUENTES, GINI, LENSES, PADRON, POP, RENTA, SECC, SECC21, SECC23, UMBRALES, VOTE23, VOTE26,
     check_unmatched, finalize, municipal_adrh_terms, municipal_terms, municipal_values, published_values, section_terms,
 )
 from .names import display_name
+from .votes import election_pass
 from .sources import SOURCES
 
 OUT = REPO / "web" / "public" / "data"
 ADRH_YEAR = "2024"
 ADRH_TABLES = (DEMO, RENTA, GINI, FUENTES, UMBRALES)
+MARGIN_DOMAIN = [0, 20]  # winner lenses: points ahead of the runner-up, from pale (close) to full colour (20+)
 PADRON_YEARS = ("2015", "2025")
 _t0 = time.time()
 
@@ -145,6 +147,19 @@ def main() -> None:
     national.update(terr["ES"].iloc[0].to_dict())
     log(f"terrain from {len(tiles)} DEM tiles")
 
+    votes = election_pass(paths, sections, sec_pop, pieces, hexes_proj, cities, dis,
+                          {"vote26": VOTE26, "vote23": VOTE23, "secc23": SECC23})
+    hex_vals = hex_vals.join(votes["hex"], how="outer")
+    mun_vals = mun_vals.join(votes["mun"], how="outer")
+    cities["vals"] = cities["vals"].join(votes["city"], how="outer")
+    dis["vals"] = dis["vals"].join(votes["dis"], how="outer")
+    national.update(votes["national"])
+    vs = votes["stats"]
+    log(f"elections: 2026 {vs['municipalities26']} municipalities + {vs['districts26']} districts; "
+        f"2023 {vs['sections23']} sections, {vs['placedVoters23'] / vs['electorate23']:.4%} of electors placed")
+    for n in votes["notes"]["districts"] + votes["notes"]["names"]:
+        log("   " + n)
+
     dec = {l.id: l.decimals for l in LENSES}
     write_hexes(hexes, hex_vals, hex_pop, top, dec)
     cities["cells"]["dd"] = cities["cells"].hex.map(dis["cell_district"])
@@ -153,7 +168,7 @@ def main() -> None:
     write_districts(dis, dec)
     write_boundaries(layers)
     write_places(muns, sections, padron["2025"], dis)
-    write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, len(sections), cities, dis, census["stats"])
+    write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, len(sections), cities, dis, census["stats"], votes)
     log(f"wrote {OUT}")
 
 
@@ -237,7 +252,7 @@ def city_pass(projected, hexes_proj, hex_pop, pieces, sec_pop, sec_mun, sterms, 
     agg.loc[dens, "den"] = agg.loc[dens, "hex"].map(cells.set_index("hex").land_km2)
     vals = finalize(agg, "hex").pivot(index="hex", columns="lens", values="value")
     top = top_municipalities(weights[weights.hex.isin(ids)], padron["2025"], n=3)
-    return {"cells": cells, "vals": vals, "pop": pop, "top": top, "split": split}
+    return {"cells": cells, "vals": vals, "pop": pop, "top": top, "split": split, "mixed": mixed}
 
 
 def write_hexes(hexes, hex_vals, hex_pop, top, dec, name: str = "hexes.geojson", decimals: int = 4, land_dec: int = 1) -> None:
@@ -247,6 +262,8 @@ def write_hexes(hexes, hex_vals, hex_pop, top, dec, name: str = "hexes.geojson",
         vals = hex_vals.loc[row.hex] if row.hex in hex_vals.index else {}
         for l in LENSES:
             props[l.id] = clean(vals.get(l.id) if len(vals) else None, dec[l.id] + 1)
+            if l.scale == "categorical":
+                props[l.id + "m"] = clean(vals.get(l.id + "m") if len(vals) else None, 1)
         props["m"] = top.get(row.hex, "")
         if "dd" in hexes:
             props["dd"] = row.dd if isinstance(row.dd, str) else None
@@ -264,6 +281,8 @@ def write_municipalities(raw: Path, sections, padron, mun_vals, dec) -> gpd.GeoD
         vals = mun_vals.loc[code] if code in mun_vals.index else {}
         for l in LENSES:
             props[l.id] = clean(vals.get(l.id) if len(vals) else None, dec[l.id] + 1)
+            if l.scale == "categorical":
+                props[l.id + "m"] = clean(vals.get(l.id + "m") if len(vals) else None, 1)
         feats.append({"type": "Feature", "id": int(code), "properties": props, "geometry": rounded_geometry(row.geometry, 4)})
     write_json(feature_collection(feats), OUT / "municipalities.geojson")
     g["name"] = [display_name(names[c]) for c in g.CUMUN]
@@ -279,6 +298,8 @@ def write_districts(dis, dec) -> None:
                  "pop": clean(round(dis["pop"].get(code, 0.0))), "land": clean(dis["land"].get(code), 2)}
         for l in LENSES:
             props[l.id] = clean(vals.get(l.id) if len(vals) else None, dec[l.id] + 1)
+            if l.scale == "categorical":
+                props[l.id + "m"] = clean(vals.get(l.id + "m") if len(vals) else None, 1)
         feats.append({"type": "Feature", "id": int(code), "properties": props, "geometry": rounded_geometry(row.geometry, 4)})
     write_json(feature_collection(feats), OUT / "districts.geojson")
 
@@ -322,7 +343,7 @@ def district_rows(dis) -> list:
     )
 
 
-def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n_sections, cities, dis, census) -> None:
+def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n_sections, cities, dis, census, votes) -> None:
     multi = dis["vals"].reindex(dis["geo"].CDIST)
     manifest = {e["id"]: e for e in json.loads(fetch_mod.MANIFEST.read_text())}
     imputed = sterms.groupby("lens").imputed.sum()
@@ -332,7 +353,7 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
             "id": l.id, "group": l.group, "unit": l.unit, "scale": l.scale, "decimals": l.decimals,
             "level": l.level, "year": l.year, "sources": list(l.sources),
             "national": clean(national.get(l.id), l.decimals + 2),
-            "domain": {
+            "domain": {k: MARGIN_DOMAIN for k in ("hex", "mun", "city", "dis")} if l.scale == "categorical" else {
                 "hex": [clean(x, l.decimals + 2) for x in percentile_domain(hex_vals.get(l.id, []), l.scale)],
                 "mun": [clean(x, l.decimals + 2) for x in percentile_domain(mun_vals.get(l.id, []), l.scale)],
                 "city": [clean(x, l.decimals + 2) for x in percentile_domain(cities["vals"].get(l.id, []), l.scale)],
@@ -352,6 +373,10 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
         "districts": {"count": len(dis["geo"]), "named": int(dis["geo"].name.notna().sum()),
                       "municipalities": int(dis["geo"].CUMUN.nunique()), "all": int(len(dis["vals"]))},
         "census": census,
+        "elections": {**votes["stats"], "nationalMargin26": clean(national.get("win26m"), 2),
+                      "nationalMargin23": clean(national.get("win23m"), 2),
+                      "parties": sorted({str(v) for f in (hex_vals, mun_vals, cities["vals"], dis["vals"])
+                                         for c in ("win26", "win23", "flip") if c in f for v in f[c].dropna().unique()} - {"="})},
         "totals": {
             "population": int(padron["2025"].dropna().sum()),
             "municipalities": int(mun_vals.index.size),
@@ -359,7 +384,8 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
             "unmatchedPadronCodes": unmatched,
         },
         "lenses": lenses,
-        "sources": [manifest[s] for s in [*SOURCES, dem.DEM_ID, osm.OSM_ID] if s in manifest],
+        "sources": [{**manifest[s], "manual": SOURCES[s].manual} if s in SOURCES else manifest[s]
+                    for s in [*SOURCES, dem.DEM_ID, osm.OSM_ID] if s in manifest],
     }, OUT / "meta.json")
 
 

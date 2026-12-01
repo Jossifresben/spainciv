@@ -63,7 +63,8 @@ export class AtlasMap {
   private munsLoaded = false;
   private citiesLoaded = false;
   private districtsLoaded = false;
-  private range: [number, number] | null = null;
+  /** legend hover: a value range, or a party id on the winner lenses */
+  private range: [number, number] | string | null = null;
   private hovered: { kind: Kind; id: number } | null = null;
   private lastActive: Kind = "hex";
   private sel: Selection | null = null;
@@ -372,8 +373,8 @@ export class AtlasMap {
     for (const id of LABEL_LAYERS) if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "text-field", labelField(lang));
   }
 
-  /** Dim everything outside [lo, hi) on both layers (legend hover); null clears. */
-  highlight(range: [number, number] | null): void {
+  /** Dim everything outside [lo, hi), or everything a party did not win (legend hover); null clears. */
+  highlight(range: [number, number] | string | null): void {
     this.range = range;
     this.applyOpacity();
   }
@@ -412,7 +413,9 @@ export class AtlasMap {
 
   private opacity(kind: Kind, peak: number, dataDriven: boolean): ExpressionSpecification | number {
     let v: ExpressionSpecification | number = peak;
-    if (dataDriven && this.range && this.lens) {
+    if (dataDriven && typeof this.range === "string" && this.lens) {
+      v = ["case", ["==", ["get", this.lens.id], this.range], peak, peak * DIM];
+    } else if (dataDriven && Array.isArray(this.range) && this.lens) {
       const g: ExpressionSpecification = ["to-number", ["get", this.lens.id]];
       const [a, b] = this.range.map((x) => (Number.isFinite(x) ? x : Math.sign(x) * 1e15));
       v = ["case", ["all", ["!=", ["get", this.lens.id], null], [">=", g, a], ["<", g, b]], peak, peak * DIM];

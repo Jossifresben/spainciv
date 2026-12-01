@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { binRange, colorFor, fillColorExpression, histogram, NODATA, scaleT, zoomBlend } from "../src/scale";
+import { binRange, categoryColor, colorFor, fillColorExpression, histogram, NODATA, OTHER, PARTY_COLORS, SAME, scaleT, TIE, zoomBlend } from "../src/scale";
 import type { Lens } from "../src/types";
 
 const lens = (scale: Lens["scale"]): Lens => ({
@@ -64,5 +64,37 @@ describe("zoomBlend", () => {
     const a = fillColorExpression(lens("linear"), [0, 1]);
     const b = fillColorExpression(lens("linear"), [0, 10]);
     expect(zoomBlend(a, b, 9, 9.8)).toEqual(["interpolate", ["linear"], ["zoom"], 9, a, 9.8, b]);
+  });
+});
+
+describe("winner lenses", () => {
+  const win = { id: "win26", group: "vote26", unit: "party", scale: "categorical", decimals: 1, level: "mun", year: 2026, sources: [],
+    national: "PP", domain: { hex: [0, 20], mun: [0, 20], city: [0, 20], dis: [0, 20] }, coverage: { hex: 1, mun: 1, city: 1, dis: 1 },
+    imputedSections: null } as unknown as Lens;
+
+  it("shades the party colour by margin: pale when close, full at 20+ points", () => {
+    expect(categoryColor("PP", 25, win)).toBe(PARTY_COLORS.PP);
+    expect(categoryColor("PP", 20, win)).toBe(PARTY_COLORS.PP);
+    const close = categoryColor("PP", 0, win);
+    expect(close).not.toBe(PARTY_COLORS.PP);
+    expect(parseInt(close.slice(1, 3), 16)).toBeGreaterThan(parseInt(PARTY_COLORS.PP.slice(1, 3), 16)); // lighter
+  });
+
+  it("keeps ties, unchanged places, unknown parties and missing data apart", () => {
+    expect(categoryColor("TIE", 0, win)).toBe(TIE);
+    expect(categoryColor("=", null, win)).toBe(SAME);
+    expect(categoryColor("XAV", 20, win)).toBe(OTHER);
+    expect(categoryColor(null, null, win)).toBe(NODATA);
+  });
+
+  it("has no position on a numeric scale", () => {
+    expect(scaleT("PP", win, [0, 20])).toBeNull();
+  });
+
+  it("builds a match expression on the party, missing first", () => {
+    const e = fillColorExpression(win, [0, 20]) as unknown[];
+    expect(e[0]).toBe("case");
+    expect(JSON.stringify(e)).toContain('"match"');
+    expect(JSON.stringify(e)).toContain('"win26m"');
   });
 });

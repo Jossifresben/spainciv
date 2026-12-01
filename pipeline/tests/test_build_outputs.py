@@ -64,7 +64,7 @@ def test_lens_domains_and_sources(meta):
             lo, hi = lens["domain"][view]
             assert lo < hi, (lens["id"], view)
         assert lens["sources"] and set(lens["sources"]) <= source_ids
-        assert lens["national"] is not None
+        assert lens["national"] is not None or lens["id"] == "flip"
 
 
 def test_missing_values_are_null_not_zero(muns):
@@ -166,7 +166,7 @@ def test_census_people_are_all_placed(meta):
 
 def test_new_lenses_are_plausible(meta):
     lenses = {l["id"]: l for l in meta["lenses"]}
-    assert len(lenses) == 22
+    assert len(lenses) == 39
     assert 12 <= lenses["unemployment"]["national"] <= 20  # Census at 1 January 2021
     assert 25 <= lenses["tertiary"]["national"] <= 40
     assert 25 <= lenses["nonmain"]["national"] <= 35  # about 3 in 10 dwellings are not a main home
@@ -200,3 +200,42 @@ def test_census_gaps_are_null_not_zero(meta, muns):
     missing = sum(1 for p in by_code.values() if p["unemployment"] is None)
     assert missing == meta["totals"]["municipalities"] - meta["census"]["municipalities"]
     assert not any(p["unemployment"] == 0 and (p["pop"] or 0) > 500 for p in by_code.values())
+
+
+def test_2026_national_shares_match_the_ministry(meta):
+    """Figures from the dossier's Spain page: valid votes 28,290,539; voters 28,593,848 of 35,957,796."""
+    n = {l["id"]: l["national"] for l in meta["lenses"]}
+    valid = 28_290_539
+    assert n["pp26"] == pytest.approx(100 * (9_203_551 + 118_540) / valid, abs=0.001)  # PP + UPN-PP
+    assert n["psoe26"] == pytest.approx(100 * 8_168_941 / valid, abs=0.001)
+    assert n["vox26"] == pytest.approx(100 * 4_555_225 / valid, abs=0.001)
+    assert n["fa26"] == pytest.approx(100 * 1_434_767 / valid, abs=0.001)
+    assert n["turnout26"] == pytest.approx(100 * 28_593_848 / (28_593_848 + 7_363_948), abs=0.001)
+    assert n["win26"] == "PP" and n["win23"] == "PP"
+
+
+def test_2023_is_placed_and_close_to_the_official_shares(meta):
+    e = meta["elections"]
+    assert e["placedVoters23"] / e["electorate23"] > 0.998
+    n = {l["id"]: l["national"] for l in meta["lenses"]}
+    # official results include voters abroad; the polling-station files do not, hence a small gap
+    assert abs(n["pp23"] - 33.05) < 0.2 and abs(n["psoe23"] - 31.68) < 0.2 and abs(n["vox23"] - 12.38) < 0.2
+
+
+def test_winners_and_flips_are_consistent(muns, districts, hexes, cities):
+    by_code = {f["properties"]["c"]: f["properties"] for f in muns}
+    assert by_code["28079"]["win26"] == "PP" and by_code["08019"]["win26"] == "PSOE"
+    for p in by_code.values():
+        if p["win26"] and p["win26"] != "TIE" and p["win26m"] is not None:
+            assert p["win26m"] >= 0
+        if p["flip"] not in (None, "="):
+            assert p["flip"] == p["win26"]
+    mad = {f["properties"]["n"]: f["properties"] for f in districts if f["properties"]["m"] == "28079"}
+    assert mad["Puente de Vallecas"]["win26"] == "PSOE" and mad["Salamanca"]["win26"] == "PP"  # district results, not the city's
+    for feats in (hexes, cities):
+        assert all(f["properties"]["win26"] is not None for f in feats if (f["properties"]["pop"] or 0) > 0)
+
+
+def test_la_vansa_was_not_counted(muns):
+    p = next(f["properties"] for f in muns if f["properties"]["c"] == "25909")
+    assert p["win26"] is None and p["turnout26"] is None  # no data, never zero

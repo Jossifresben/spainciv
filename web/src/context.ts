@@ -9,7 +9,7 @@ export interface Ctx {
   placeByCode: Map<string, Place>;
   placesFile: PlacesFile;
   hexByKey: Map<string, Props>;
-  hexValues: Map<string, (number | null)[]>;
+  hexValues: Map<string, Value[]>;
   muns: LayerData | null;
   cities: LayerData | null;
   districts: LayerData | null;
@@ -19,12 +19,15 @@ export interface Ctx {
   searchable: Place[];
 }
 
+/** A lens value: a number, or a party id for the winner lenses; null when missing. */
+export type Value = number | string | null;
+
 /** A lazily loaded layer (municipalities or city hexagons), keyed by code or id. */
 export interface LayerData {
   props: Map<string, Props>;
   /** per lens: values sorted high to low (for ranks) */
   sorted: Map<string, number[]>;
-  values: Map<string, (number | null)[]>;
+  values: Map<string, Value[]>;
 }
 
 export const esc = (s: unknown): string =>
@@ -33,12 +36,12 @@ export const esc = (s: unknown): string =>
 export function buildLayerData(features: { properties: Props }[], lenses: Lens[], key: "c" | "h"): LayerData {
   const props = new Map<string, Props>();
   for (const f of features) props.set(String(f.properties[key]), f.properties);
-  const values = new Map<string, (number | null)[]>();
+  const values = new Map<string, Value[]>();
   const sorted = new Map<string, number[]>();
   for (const l of lenses) {
-    const vals = features.map((f) => f.properties[l.id] as number | null);
+    const vals = features.map((f) => f.properties[l.id] as Value);
     values.set(l.id, vals);
-    sorted.set(l.id, vals.filter((v): v is number => v !== null).sort((a, b) => b - a));
+    sorted.set(l.id, vals.filter((v): v is number => typeof v === "number").sort((a, b) => b - a));
   }
   return { props, sorted, values };
 }

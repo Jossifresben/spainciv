@@ -22,6 +22,7 @@ DEMO, RENTA, GINI, PADRON, SECC = (
 )
 FUENTES, UMBRALES = "ine_adrh_fuentes_30825", "ine_adrh_umbrales_30829"
 CENSO, SECC21 = "ine_censo2021_secciones", "ine_secciones_2021"
+VOTE26, VOTE23, SECC23 = "interior_29n_dossier", "interior_congreso_202307_mesa", "ine_secciones_2023"
 DEM = "copernicus_dem_glo90"
 
 
@@ -30,9 +31,9 @@ class LensDef:
     id: str
     group: str
     unit: str
-    scale: str  # 'log' | 'linear' | 'diverging'
+    scale: str  # 'log' | 'linear' | 'diverging' | 'categorical' (a party id, shaded by its margin)
     decimals: int
-    level: str  # finest level the data exists at: 'sec' | 'mun' | 'dem' (computed from the elevation pixels)
+    level: str  # finest data: 'sec' | 'mun' (2026 votes: municipality, or district in some cities) | 'dem' (elevation pixels)
     year: int
     sources: tuple[str, ...]
     indicator: str | None = None  # ADRH indicator name; None for lenses not read from the income atlas
@@ -64,12 +65,30 @@ LENSES: list[LensDef] = [
     LensDef("single", "households", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de hogares unipersonales", weight="hh"),
     LensDef("nonmain", "housing", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("renting", "housing", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("win26", "vote26", "party", "categorical", 1, "mun", 2026, (VOTE26, SECC)),
+    LensDef("turnout26", "vote26", "pct", "linear", 1, "mun", 2026, (VOTE26, SECC)),
+    LensDef("pp26", "vote26", "pct", "linear", 1, "mun", 2026, (VOTE26, SECC)),
+    LensDef("psoe26", "vote26", "pct", "linear", 1, "mun", 2026, (VOTE26, SECC)),
+    LensDef("vox26", "vote26", "pct", "linear", 1, "mun", 2026, (VOTE26, SECC)),
+    LensDef("fa26", "vote26", "pct", "linear", 1, "mun", 2026, (VOTE26, SECC)),
+    LensDef("win23", "vote23", "party", "categorical", 1, "sec", 2023, (VOTE23, SECC23)),
+    LensDef("turnout23", "vote23", "pct", "linear", 1, "sec", 2023, (VOTE23, SECC23)),
+    LensDef("pp23", "vote23", "pct", "linear", 1, "sec", 2023, (VOTE23, SECC23)),
+    LensDef("psoe23", "vote23", "pct", "linear", 1, "sec", 2023, (VOTE23, SECC23)),
+    LensDef("vox23", "vote23", "pct", "linear", 1, "sec", 2023, (VOTE23, SECC23)),
+    LensDef("sumar23", "vote23", "pct", "linear", 1, "sec", 2023, (VOTE23, SECC23)),
+    LensDef("flip", "swing", "party", "categorical", 1, "mun", 2026, (VOTE26, VOTE23)),
+    LensDef("dturnout", "swing", "pts", "diverging", 1, "mun", 2026, (VOTE26, VOTE23)),
+    LensDef("dpp", "swing", "pts", "diverging", 1, "mun", 2026, (VOTE26, VOTE23)),
+    LensDef("dpsoe", "swing", "pts", "diverging", 1, "mun", 2026, (VOTE26, VOTE23)),
+    LensDef("dvox", "swing", "pts", "diverging", 1, "mun", 2026, (VOTE26, VOTE23)),
     LensDef("elevation", "land", "m", "linear", 0, "dem", 2021, (DEM,)),
     LensDef("slope", "land", "pct", "linear", 1, "dem", 2021, (DEM,)),
 ]
 BY_ID = {l.id: l for l in LENSES}
 ADRH_LENSES = [l for l in LENSES if l.indicator]
 CENSUS_LENSES = [l for l in LENSES if CENSO in l.sources]
+VOTE_LENSES = [l for l in LENSES if l.group in ("vote26", "vote23", "swing")]
 ADRH_INDICATORS = {POP, HH_SIZE, GROSS} | {l.indicator for l in ADRH_LENSES}
 
 

@@ -159,6 +159,19 @@ button.link:hover { text-decoration: underline; }
 .legend-svg .tick { font: 11px var(--font); fill: var(--muted); }
 .legend-caption { min-height: 17px; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
 
+/* winner lenses: party list instead of the histogram */
+.party-list { list-style: none; margin: 4px 0 2px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px 12px; max-height: 148px; overflow-y: auto; }
+.party-row { display: flex; align-items: center; gap: 7px; padding: 2px 4px; border-radius: 6px; font-size: 12.5px; cursor: default; }
+.party-row.on, .party-row.is-place { background: rgba(11, 11, 11, 0.06); }
+.party-row.is-place .party-name { font-weight: 650; }
+.party-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgba(11, 11, 11, 0.08); }
+.party-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.party-n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+.party-shade { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 11.5px; }
+.shade-bar { width: 26px; height: 8px; border-radius: 4px; flex: none; }
+.hero-sub { font-size: 12.5px; color: var(--ink-2); margin-top: 1px; }
+.party-chip { position: absolute; left: 0; top: 50%; width: 16px; height: 10px; margin-top: -5px; border-radius: 3px; }
+
 .tooltip { position: fixed; z-index: 3; pointer-events: none; background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; line-height: 1.35; max-width: 260px; }
 .tooltip .muted { color: #c3c2b7; }
 .tooltip .tip-size { font-size: 11.5px; margin-top: 1px; }
@@ -238,7 +251,10 @@ button.link:hover { text-decoration: underline; }
   .legend-card { left: 8px; right: 8px; width: auto; padding: 7px 12px 5px; bottom: calc(var(--peek) + 8px); }
   body[data-sheet="half"] .legend-card { bottom: calc(50dvh + 8px); }
   body[data-sheet="full"] .legend-card { display: none; }
-  .legend-head, .legend-desc, .legend-svg, .legend-caption { display: none; }
+  .legend-head, .legend-desc, .legend-svg, .legend-caption, .party-shade { display: none; }
+  .party-list { margin: 0; max-height: 52px; grid-template-columns: repeat(3, 1fr); }
+  .party-row { font-size: 12px; padding: 1px 2px; }
+  .party-n { display: none; }
   .legend-bar { display: block; position: relative; height: 10px; }
   .lb-ramp { height: 10px; border-radius: 5px; }
   .lb-tick { position: absolute; top: -3px; width: 2px; height: 16px; margin-left: -1px; background: var(--ink-2); }
