@@ -19,7 +19,7 @@ SIMPLIFY = "3%"  # Visvalingam, topology-preserving: shared borders stay shared
 
 
 def load_sections(zip_path: Path) -> gpd.GeoDataFrame:
-    shp = extract(zip_path, zip_path.parent.parent.parent / "work" / "secciones_2025")
+    shp = extract(zip_path, zip_path.parent.parent.parent / "work" / zip_path.stem.replace("seccionado", "secciones"))
     cols = {"CUSEC": "sec", "CUMUN": "mun", "CDIS": "dis", "CPRO": "prov", "CCA": "ca", "NMUN": "nmun", "NPRO": "nprov", "NCA": "nca"}
     g = gpd.read_file(shp, engine="pyogrio", columns=list(cols)).rename(columns=cols)
     g["dist"] = g.mun + g.dis  # 7-digit census district code
@@ -42,9 +42,13 @@ def extract(zip_path: Path, workdir: Path) -> Path:
 
 
 def in_frame(sections: gpd.GeoDataFrame, frame: str, simplify_m: float = 10.0) -> gpd.GeoDataFrame:
-    """Sections of one frame in its equal-area CRS, lightly simplified for fast overlay."""
+    """Sections of one frame in its equal-area CRS, lightly simplified for fast overlay.
+
+    simplify_m=0 keeps every vertex (and repairs invalid rings), for overlays between
+    two section maps whose shared borders must stay identical.
+    """
     s = sections[sections.frame == frame][["sec", "mun", "dist", "geometry"]].to_crs(FRAMES[frame].crs)
-    s["geometry"] = s.geometry.simplify(simplify_m, preserve_topology=True)
+    s["geometry"] = s.geometry.simplify(simplify_m, preserve_topology=True) if simplify_m else s.geometry.make_valid()
     return s.reset_index(drop=True)
 
 

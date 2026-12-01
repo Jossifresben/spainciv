@@ -60,3 +60,21 @@ def test_read_padron_total_only(tmp_path):
     assert df.loc["28079", "2015"] == 3141991
     assert df.isna().loc["04904", "2015"]
     assert df.loc["04904", "name"] == "Balanegra"
+
+
+def test_read_adrh_keeps_only_totals_of_extra_columns(tmp_path):
+    """Threshold tables carry a Sexo column before the indicator: only its Total rows are read."""
+    p = tmp_path / "u.csv"
+    ind = "Población con ingresos por unidad de consumo por debajo 60% de la mediana"
+    p.write_text(
+        "\ufeffMunicipios;Distritos;Secciones;Sexo;Distribución de la renta por unidad de consumo;Periodo;Total\n"
+        f"28079 Madrid;;;Total;{ind};2024;17,4\n"
+        f"28079 Madrid;;;Hombres;{ind};2024;16,9\n"
+        f"28079 Madrid;;;Mujeres;{ind};2024;17,8\n"
+        f"28079 Madrid;;;Total;{ind};2023;18,0\n"
+        "28079 Madrid;;;Total;Población con ingresos por unidad de consumo por debajo 40% de la mediana;2024;7,1\n",
+        encoding="utf-8",
+    )
+    df = read_adrh(p, year="2024", indicators={ind})
+    assert df.value.tolist() == [17.4]
+    assert df.indicator.tolist() == [ind]

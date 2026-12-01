@@ -72,6 +72,21 @@ def section_hex_shares(
     return pieces[["sec", "hex", "share", "km2"]].reset_index(drop=True), out.reset_index(drop=True)
 
 
+def fixed_cell_shares(sections: gpd.GeoDataFrame, cells: gpd.GeoDataFrame) -> pd.DataFrame:
+    """Area shares of sections over cells that already exist: DataFrame[sec, hex, share, km2].
+
+    For a second section map placed on a grid the first one decided. No cell is added
+    or dropped: shares sum to 1 over the cells a section touches, and a section that
+    touches none is absent.
+    """
+    i_sec, i_cell = cells.sindex.query(sections.geometry.values, predicate="intersects")
+    km2 = shapely.area(shapely.intersection(sections.geometry.values[i_sec], cells.geometry.values[i_cell])) / 1e6
+    pieces = pd.DataFrame({"sec": sections["sec"].values[i_sec], "hex": cells["hex"].values[i_cell], "km2": km2})
+    pieces = pieces[pieces.km2 > 0].copy()
+    pieces["share"] = pieces.km2 / pieces.groupby("sec").km2.transform("sum")
+    return pieces[["sec", "hex", "share", "km2"]].reset_index(drop=True)
+
+
 def municipal_weights(pieces: pd.DataFrame, sec_pop: pd.Series, sec_mun: pd.Series) -> pd.DataFrame:
     """Share of each municipality's population in each hex: DataFrame[mun, hex, w].
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ABOUT } from "../src/about-text";
 import { detectLang, STRINGS, t } from "../src/i18n";
+import { GROUP_ORDER } from "../src/profile";
 
 describe("string tables", () => {
   it("ES and EN define exactly the same keys, none empty", () => {
@@ -20,10 +21,18 @@ describe("string tables", () => {
   });
 
   it("every lens id has a label and a description", () => {
-    for (const id of ["density", "change", "age", "over65", "under18", "foreign", "income", "gini", "hhsize", "single"]) {
+    const ids = [
+      "density", "change", "age", "over65", "under18", "foreign", "bornabroad", "income", "gini", "poverty", "wages", "pensions",
+      "unempben", "unemployment", "employment", "tertiary", "hhsize", "single", "nonmain", "renting", "elevation", "slope",
+    ];
+    for (const id of ids) {
       expect(t(`lens.${id}.label` as never, "es")).not.toMatch(/^lens\./);
       expect(t(`lens.${id}.desc` as never, "en")).not.toMatch(/^lens\./);
     }
+  });
+
+  it("every lens group has a name", () => {
+    for (const g of GROUP_ORDER) expect(t(`group.${g}`, "es")).not.toMatch(/^group\./);
   });
 
   it("interpolates variables", () => {

@@ -29,6 +29,10 @@ function render(meta: Meta, lang: Lang): void {
     dcount: formatInt(meta.districts.count, lang),
     dmuns: formatInt(meta.districts.municipalities, lang),
     dnamed: formatInt(meta.districts.named, lang),
+    csections: formatInt(meta.census.sections, lang),
+    chidden: formatInt(meta.census.hiddenSections, lang),
+    chiddenPeople: formatInt(meta.census.hiddenPeople, lang),
+    cmissing: formatInt(meta.totals.municipalities - meta.census.municipalities, lang),
     d: date,
   };
   const P = (k: AboutKey) => `<p>${fill(A(k), vars)}</p>`;
@@ -38,7 +42,7 @@ function render(meta: Meta, lang: Lang): void {
       <td class="num">${l.year}</td>
       <td class="num">${esc(formatValue(l.national, l, lang))}</td>
       <td class="num">${esc(formatInt(l.coverage.mun, lang))} / ${esc(formatInt(meta.totals.municipalities, lang))}</td>
-      <td class="num">${l.level === "sec" ? esc(formatInt(l.imputedSections, lang)) : "—"}</td>
+      <td class="num">${l.imputedSections === null ? "—" : esc(formatInt(l.imputedSections, lang))}</td>
       <td>${l.sources.map((id) => src(id)).filter((s) => s).map((s) => `<a href="${esc(s!.page)}" target="_blank" rel="noopener">${esc(s!.id)}</a>`).join(", ")}</td>
     </tr>`).join("");
   const sourceRows = meta.sources.map((s) => `<tr>
@@ -58,7 +62,7 @@ function render(meta: Meta, lang: Lang): void {
     <p class="lead">${esc(A("intro"))}</p>
     <h2>${esc(A("authorTitle"))}</h2><p>${A("author")}</p>
     <h2>${esc(A("creditTitle"))}</h2><p>${A("credit")}</p>
-    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}${P("how7")}${P("how8")}
+    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}${P("how7")}${P("how8")}${P("how9")}
     <h2>${esc(A("lensesTitle"))}</h2>
     <div class="table-wrap"><table class="data-table"><thead><tr>
       <th>${esc(A("colLens"))}</th><th class="num">${esc(A("colYear"))}</th><th class="num">${esc(A("colSpain"))}</th>
@@ -70,7 +74,7 @@ function render(meta: Meta, lang: Lang): void {
       <th>${esc(A("colTitle"))}</th><th>${esc(A("colRetrieved"))}</th><th class="num">${esc(A("colSize"))}</th>
       <th>${esc(A("colSha"))}</th><th>${esc(A("colLicense"))}</th>
     </tr></thead><tbody>${sourceRows}</tbody></table></div>
-    <h2>${esc(A("limitsTitle"))}</h2><ul>${(["limit1", "limit2", "limit3", "limit4", "limit5", "limit6"] as const).map((k) => `<li>${fill(A(k), vars)}</li>`).join("")}</ul>
+    <h2>${esc(A("limitsTitle"))}</h2><ul>${(["limit1", "limit2", "limit3", "limit4", "limit5", "limit6", "limit7"] as const).map((k) => `<li>${fill(A(k), vars)}</li>`).join("")}</ul>
     <h2>${esc(A("techTitle"))}</h2>${P("tech")}
     <h2>${esc(A("licenseTitle"))}</h2>${P("license")}
     <h2>${esc(A("citeTitle"))}</h2><p class="cite">${A("cite")}</p>

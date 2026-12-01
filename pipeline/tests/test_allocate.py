@@ -119,3 +119,17 @@ def test_clipped_cells_use_their_own_area():
     assert pieces.groupby("sec").share.sum().round(12).eq(1.0).all()
     area = kept.set_index("hex").geometry.area / 1e6
     assert (kept.set_index("hex").land_km2 <= area + 1e-9).all()
+
+
+def test_fixed_cells_are_never_added_or_dropped():
+    """A second section map is placed on cells that already exist: shares sum to 1 over the cells it touches."""
+    from spainciv.allocate import candidate_hexes, fixed_cell_shares
+
+    old = sections([("A", "m1", 0, 0, 20, 20)])
+    cells = candidate_hexes(old.total_bounds, "P")
+    cells = cells[cells.geometry.centroid.x < 12 * KM]  # the kept grid stops short of the newer sections
+    new = sections([("N1", "m1", 0, 0, 14, 20), ("N2", "m1", 14, 0, 20, 20), ("FAR", "m9", 200, 200, 210, 210)])
+    pieces = fixed_cell_shares(new, cells)
+    assert set(pieces.hex) <= set(cells.hex)
+    assert pieces.groupby("sec").share.sum().round(12).eq(1.0).all()
+    assert "FAR" not in set(pieces.sec)  # touches no cell: absent, not invented

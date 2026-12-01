@@ -2,7 +2,7 @@
 const es = {
   title: "Acerca de Hexpaña",
   intro:
-    "Hexpaña es un mapa interactivo para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y cómo son sus hogares. Cada cifra procede de una fuente oficial registrada y la calcula código reproducible.",
+    "Hexpaña es un mapa interactivo para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y de qué, si tiene trabajo y estudios, y cómo son sus hogares y sus viviendas. Cada cifra procede de una fuente oficial registrada y la calcula código reproducible.",
   authorTitle: "Créditos",
   author:
     'Idea, dirección y revisión: <strong>Jose «Jossi» Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>.<br>Código: <strong>Claude Opus 5.5</strong> (Anthropic), en <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>.<br>Código abierto, licencia MIT: <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
@@ -14,13 +14,13 @@ const es = {
     'La idea de dibujar un país como un mosaico de hexágonos hecho solo con datos públicos es de <a href="https://karpathy.ai/usaciv/">usaciv</a>, de Andrej Karpathy, que lo hizo con Estados Unidos. Hexpaña es un diseño y una implementación independientes: no usa código, gráficos ni datos de usaciv, y su aspecto, sus indicadores y su método están pensados para España.',
   howTitle: "Cómo funciona",
   how1:
-    "<strong>Fuentes.</strong> Todo procede del INE: el Padrón municipal (población de 2015 y 2025), el Atlas de Distribución de Renta de los Hogares (renta, desigualdad y demografía de 2024, hasta el nivel de sección censal) y la cartografía de las {sections} secciones censales a 1 de enero de 2025. Cada descarga se registra con su dirección, fecha, tamaño y huella SHA-256.",
+    "<strong>Fuentes.</strong> Todo procede del INE: el Padrón municipal (población de 2015 y 2025), el Atlas de Distribución de Renta de los Hogares (renta, desigualdad y demografía de 2024, hasta el nivel de sección censal), el Censo de Población y Viviendas de 2021 (trabajo, estudios, lugar de nacimiento y vivienda, también por sección) y la cartografía de las {sections} secciones censales a 1 de enero de 2025, más la de 2021 para el Censo. Cada descarga se registra con su dirección, fecha, tamaño y huella SHA-256.",
   how2:
     "<strong>Hexágonos de igual superficie.</strong> España se divide en {hexes} hexágonos de {km} km de vértice a vértice ({area} km² cada uno), trazados en una proyección de áreas iguales (Lambert azimutal sobre ETRS89, centrada en España). Canarias tiene su propia proyección para que sus hexágonos no se deformen. Al contrario que los municipios, todos los hexágonos pesan lo mismo en el mapa: un término enorme y casi vacío no domina la imagen.",
   how3:
     "<strong>Del dato al hexágono.</strong> Cada sección censal se cruza con los hexágonos y se reparte según la superficie que cae en cada uno. Los indicadores que existen por sección (edad, renta, hogares…) se calculan desde las secciones, así que se ven los contrastes dentro de una gran ciudad. La población del Padrón, que solo existe por municipio, se reparte según dónde vive la gente dentro del municipio (la población de sus secciones), no de forma uniforme.",
   how4:
-    "<strong>Cuentas correctas.</strong> Cada indicador es el cociente de dos cantidades que se pueden sumar (personas, hogares, euros). El valor de un hexágono es la suma de numeradores entre la suma de denominadores, nunca una media de medias. La población se conserva: la suma de todos los hexágonos es la población de España.",
+    "<strong>Cuentas correctas.</strong> Cada indicador es el cociente de dos cantidades que se pueden sumar (personas, hogares, euros). El valor de un hexágono es la suma de numeradores entre la suma de denominadores, nunca una media de medias. La población se conserva: la suma de todos los hexágonos es la población de España. El peso de los salarios, las pensiones o las prestaciones en la renta se pondera por los euros de renta bruta de cada sección, no por sus habitantes.",
   how5:
     "<strong>Al acercarse, municipios.</strong> Con poco zoom se ven hexágonos; al acercarse, el mapa pasa a los {muns} municipios, con sus cifras oficiales exactas. La escala de color va del percentil 2 al 98 de los lugares mostrados, y la leyenda es un histograma que marca la media de España y el lugar seleccionado: al pasar el cursor por una barra se resaltan esos lugares. Al elegir un lugar, el panel muestra primero su valor y después su perfil: cada indicador comparado con España.",
   how6:
@@ -29,6 +29,8 @@ const es = {
     "<strong>Relieve.</strong> El sombreado del relieve, que puede apagarse con el botón de la montaña, usa las teselas abiertas de Mapterhorn. La altitud media y la pendiente media se calculan aparte, desde el modelo de elevaciones Copernicus GLO-90 (píxeles de 90 m): para cada hexágono, hexágono urbano o municipio se promedian los píxeles de su tierra, ponderados por su superficie real. La pendiente media (y no la desviación típica de la altitud) se elige porque no depende del tamaño del lugar, así que España, un municipio y un hexágono son comparables.",
   how8:
     "<strong>Distritos.</strong> Al acercarse a una ciudad aparecen sus distritos censales del INE ({dcount} en {dmuns} municipios), con sus cifras oficiales del Atlas de Renta 2024 y su puesto dentro de la ciudad. El INE los numera pero no los nombra: el nombre (Arganzuela, Chamberí…) viene de los límites de OpenStreetMap y solo se pone cuando ambos contornos coinciden en más de un 60 % y son el mejor par el uno del otro ({dnamed} distritos); si no, se muestra «distrito 2». Sus bordes y nombres siguen visibles sobre los hexágonos urbanos. La población y la densidad reparten el Padrón 2025 por secciones, y el cambio de población no existe por distrito.",
+  how9:
+    "<strong>Censo 2021.</strong> El paro, el empleo, los estudios, el lugar de nacimiento y la vivienda vienen del Censo de 2021, que el INE publica para {csections} secciones censales en forma de proporciones. El mapa reconstruye las cantidades que hay detrás (personas de 16 años o más, activos, parados, viviendas) para poder sumarlas. Esas secciones son las de 2021 y no las de 2025, así que se cruzan aparte con los mismos hexágonos. Cada municipio suma sus secciones de 2021, y cada distrito recibe las secciones de 2021 según la superficie que cae dentro de su contorno actual, porque algunos distritos se han redibujado desde entonces. El INE oculta los indicadores de las secciones con menos de 100 habitantes ({chidden} secciones, {chiddenPeople} personas): no se imputan, así que {cmissing} municipios pequeños aparecen sin datos del Censo.",
   lensesTitle: "Indicadores",
   colLens: "Indicador",
   colYear: "Año",
@@ -36,7 +38,7 @@ const es = {
   colCoverage: "Municipios con dato",
   colImputed: "Secciones imputadas",
   imputedNote:
-    "Secciones imputadas: secciones censales sin valor propio (el INE lo oculta por secreto estadístico) que toman el de su municipio. Solo existe en los indicadores del Atlas de Renta, que se publican por sección; un 0 significa que no hizo falta ninguna. «—»: no se aplica (datos municipales o calculados del relieve).",
+    "Secciones imputadas: secciones censales sin valor propio (el INE lo oculta por secreto estadístico) que toman el de su municipio. Solo existe en los indicadores del Atlas de Renta, que se publican por sección; un 0 significa que no hizo falta ninguna. «—»: no se aplica (datos municipales, del Censo 2021 o calculados del relieve).",
   colSource: "Fuente",
   sourcesTitle: "Fuentes y procedencia",
   sourcesIntro: "Los archivos exactos con los que se construyó esta versión. La huella SHA-256 permite comprobar que son los mismos.",
@@ -54,9 +56,11 @@ const es = {
   limit3:
     "El INE no publica algunos datos de secciones o municipios muy pequeños. Cuando falta el dato de una sección se usa el de su municipio (la tabla de indicadores dice cuántas veces); si también falta, el lugar aparece rayado como «sin datos», nunca como cero.",
   limit4:
-    "Los años no coinciden: la población es de 2025; la renta y la demografía, de 2024. {new} municipios creados después de 2015 no tienen cambio de población, y {merged} códigos antiguos del Padrón corresponden a municipios fusionados, sin población actual.",
-  limit5: "La población extranjera mide la nacionalidad, no el lugar de nacimiento.",
+    "Los años no coinciden: la población es de 2025; la renta y la demografía, de 2024; el trabajo, los estudios y la vivienda, del Censo a 1 de enero de 2021, en plena pandemia. {new} municipios creados después de 2015 no tienen cambio de población, y {merged} códigos antiguos del Padrón corresponden a municipios fusionados, sin población actual.",
+  limit5: "«Población extranjera» mide la nacionalidad (2024); «Nacidos en el extranjero», el lugar de nacimiento (Censo 2021).",
   limit6: "El modelo Copernicus es de superficie: en ciudades y bosques incluye edificios y árboles, así que la altitud y la pendiente allí son algo mayores que las del suelo.",
+  limit7:
+    "El dato del Censo usado aquí no separa las segundas residencias de las viviendas vacías. Las pensiones y las prestaciones por desempleo como parte de la renta no tienen datos en el País Vasco. La renta baja sale de datos tributarios y no equivale a la tasa oficial de riesgo de pobreza.",
   techTitle: "Tecnología",
   tech:
     "Datos procesados con Python (geopandas, shapely, pyproj) y mapshaper; mapa con MapLibre GL y teselas de OpenFreeMap (© OpenMapTiles, © colaboradores de OpenStreetMap). Es un sitio estático: sin servidor propio ni base de datos. El mapa recuerda en este navegador la última vista y el lugar elegido (almacenamiento local) para volver ahí en la próxima visita; no se envía a ningún servidor.",
@@ -69,7 +73,7 @@ const es = {
 const en: typeof es = {
   title: "About Hexpaña",
   intro:
-    "Hexpaña is an interactive map for exploring Spain through public data: who lives where, how old they are, what they earn and what their households look like. Every figure comes from a recorded official source and is computed by reproducible code.",
+    "Hexpaña is an interactive map for exploring Spain through public data: who lives where, how old they are, what they earn and from what, whether they have work and higher education, and what their households and homes look like. Every figure comes from a recorded official source and is computed by reproducible code.",
   authorTitle: "Credits",
   author:
     'Concept, direction and review: <strong>Jose "Jossi" Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>.<br>Code: <strong>Claude Opus 5.5</strong> (Anthropic), in <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>.<br>Open source, MIT licence: <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
@@ -81,13 +85,13 @@ const en: typeof es = {
     'The idea of drawing a country as a mosaic of hexagons built only from public data comes from Andrej Karpathy\'s <a href="https://karpathy.ai/usaciv/">usaciv</a>, which did it for the United States. Hexpaña is an independent design and implementation: it uses no code, graphics or data from usaciv, and its look, indicators and method are designed for Spain.',
   howTitle: "How it works",
   how1:
-    "<strong>Sources.</strong> Everything comes from INE, Spain's statistics office: the municipal register (population in 2015 and 2025), the Household Income Distribution Atlas (2024 income, inequality and demographics, down to census sections) and the boundaries of the {sections} census sections on 1 January 2025. Each download is recorded with its address, date, size and SHA-256 fingerprint.",
+    "<strong>Sources.</strong> Everything comes from INE, Spain's statistics office: the municipal register (population in 2015 and 2025), the Household Income Distribution Atlas (2024 income, inequality and demographics, down to census sections), the 2021 Population and Housing Census (work, education, place of birth and housing, also per section) and the boundaries of the {sections} census sections on 1 January 2025, plus those of 2021 for the Census. Each download is recorded with its address, date, size and SHA-256 fingerprint.",
   how2:
     "<strong>Equal-area hexagons.</strong> Spain is divided into {hexes} hexagons, {km} km corner to corner ({area} km² each), drawn on an equal-area projection (Lambert azimuthal on ETRS89, centred on Spain). The Canary Islands get their own projection so their hexagons keep their shape. Unlike municipalities, every hexagon weighs the same on the map, so a huge, nearly empty municipality doesn't dominate the picture.",
   how3:
     "<strong>From data to hexagon.</strong> Each census section is intersected with the hexagons and split by the area that falls in each one. Indicators that exist per section (age, income, households…) are computed from the sections, so you can see the contrasts inside a big city. Register population, which only exists per municipality, is spread according to where people live within the municipality (its sections' population), not evenly.",
   how4:
-    "<strong>Sums done right.</strong> Every indicator is a ratio of two quantities that can be added up (people, households, euros). A hexagon's value is the sum of numerators over the sum of denominators, never an average of averages. Population is conserved: all the hexagons add up to Spain's population.",
+    "<strong>Sums done right.</strong> Every indicator is a ratio of two quantities that can be added up (people, households, euros). A hexagon's value is the sum of numerators over the sum of denominators, never an average of averages. Population is conserved: all the hexagons add up to Spain's population. The share of income from wages, pensions or benefits is weighted by each section's euros of gross income, not by its residents.",
   how5:
     "<strong>Zoom in for municipalities.</strong> Zoomed out you see hexagons; zoom in and the map switches to the {muns} municipalities with their exact official figures. The colour scale spans the 2nd to 98th percentile of the places shown, and the legend is a histogram that marks Spain's average and the selected place: hover a bar to highlight those places. Pick a place and the panel shows its value first, then its profile: every indicator compared with Spain.",
   how6:
@@ -96,6 +100,8 @@ const en: typeof es = {
     "<strong>Relief.</strong> The relief shading, which the mountain button turns off, uses Mapterhorn's open terrain tiles. Average elevation and average slope are computed separately, from the Copernicus GLO-90 elevation model (90 m pixels): for every hexagon, city hexagon or municipality, the pixels on its land are averaged, weighted by their true area. Average slope (rather than the spread of elevations) is used because it does not depend on the size of the place, so Spain, a municipality and a hexagon are comparable.",
   how8:
     "<strong>Districts.</strong> Zoom into a city and its INE census districts appear ({dcount} in {dmuns} municipalities), with their official 2024 Income Atlas figures and their rank within the city. INE numbers them but does not name them: names (Arganzuela, Chamberí…) come from OpenStreetMap boundaries and are used only where both outlines overlap by more than 60% and are each other's best match ({dnamed} districts); otherwise the district shows as \"district 2\". Their borders and names stay visible over the city hexagons. Population and density spread the 2025 register by section, and population change does not exist per district.",
+  how9:
+    "<strong>2021 Census.</strong> Unemployment, employment, education, place of birth and housing come from the 2021 Census, which INE publishes for {csections} census sections as proportions. The map rebuilds the counts behind them (people aged 16 or over, active, unemployed, dwellings) so they can be added up. Those sections are the 2021 ones, not the 2025 ones, so they are overlaid separately on the same hexagons. Each municipality adds up its 2021 sections, and each district receives the 2021 sections by the area that falls inside its current outline, because some districts have been redrawn since. INE hides the indicators of sections with fewer than 100 residents ({chidden} sections, {chiddenPeople} people): nothing is imputed, so {cmissing} small municipalities show no Census data.",
   lensesTitle: "Indicators",
   colLens: "Indicator",
   colYear: "Year",
@@ -103,7 +109,7 @@ const en: typeof es = {
   colCoverage: "Municipalities with data",
   colImputed: "Imputed sections",
   imputedNote:
-    "Imputed sections: census sections without a value of their own (INE withholds it for confidentiality) that take their municipality's value. It only exists for the Income Atlas indicators, which are published per section; 0 means none was needed. \"—\": not applicable (municipal data, or computed from the terrain).",
+    "Imputed sections: census sections without a value of their own (INE withholds it for confidentiality) that take their municipality's value. It only exists for the Income Atlas indicators, which are published per section; 0 means none was needed. \"—\": not applicable (municipal data, the 2021 Census, or computed from the terrain).",
   colSource: "Source",
   sourcesTitle: "Sources and provenance",
   sourcesIntro: "The exact files this version was built from. The SHA-256 fingerprint lets you check they are the same.",
@@ -121,9 +127,11 @@ const en: typeof es = {
   limit3:
     "INE withholds some figures for very small sections or municipalities. When a section's value is missing, its municipality's is used (the indicator table says how often); when that is missing too, the place is hatched as \"no data\", never shown as zero.",
   limit4:
-    "Years differ: population is from 2025; income and demographics from 2024. {new} municipalities created after 2015 have no population change, and {merged} old register codes belong to merged municipalities with no current population.",
-  limit5: "Foreign nationals measures nationality, not place of birth.",
+    "Years differ: population is from 2025; income and demographics from 2024; work, education and housing from the Census at 1 January 2021, in the middle of the pandemic. {new} municipalities created after 2015 have no population change, and {merged} old register codes belong to merged municipalities with no current population.",
+  limit5: "\"Foreign nationals\" measures nationality (2024); \"Born abroad\" measures place of birth (2021 Census).",
   limit6: "The Copernicus model is a surface model: in cities and forests it includes buildings and trees, so elevation and slope there are slightly higher than the bare ground.",
+  limit7:
+    "The Census figure used here does not separate second homes from empty homes. Pensions and unemployment benefits as a share of income have no data for the Basque Country. Low income comes from tax records and is not the official at-risk-of-poverty rate.",
   techTitle: "Technology",
   tech:
     "Data processed with Python (geopandas, shapely, pyproj) and mapshaper; map drawn with MapLibre GL on OpenFreeMap tiles (© OpenMapTiles, © OpenStreetMap contributors). It is a static site: no server of its own, no database. The map remembers your last view and selected place in this browser (local storage) to reopen there on your next visit; nothing is sent to any server.",

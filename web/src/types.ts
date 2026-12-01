@@ -7,17 +7,18 @@ export type Kind = "hex" | "mun" | "dis" | "city";
 
 export interface Lens {
   id: string;
-  group: "people" | "economy" | "households" | "land";
+  group: "people" | "economy" | "work" | "households" | "housing" | "land";
   unit: string;
   scale: Scale;
   decimals: number;
-  level: "sec" | "mun";
+  level: "sec" | "mun" | "dem";
   year: number;
   sources: string[];
   national: number | null;
   domain: Record<Kind, Domain>;
   coverage: Record<Kind, number>;
-  imputedSections: number;
+  /** sections that took their municipality's value; null where nothing is ever imputed */
+  imputedSections: number | null;
 }
 
 export interface Source {
@@ -38,6 +39,8 @@ export interface Meta {
   hex: { sizeKm: number; areaKm2: number; count: number; frames: Record<string, string> };
   city: { sizeKm: number; areaKm2: number; count: number; minPop: number; parents: number };
   districts: { count: number; named: number; municipalities: number; all: number };
+  /** Census 2021 section file: sections under 100 people have every indicator hidden by INE */
+  census: { sections: number; people: number; placedPeople: number; hiddenSections: number; hiddenPeople: number; municipalities: number };
   totals: { population: number; municipalities: number; sections: number; unmatchedPadronCodes: string[] };
   lenses: Lens[];
   sources: Source[];

@@ -13,7 +13,7 @@
 
 ![Hexpaña: population density of Spain on a mosaic of equal-area hexagons](docs/img/spain-density.jpg)
 
-Hexpaña is an interactive, bilingual (Spanish/English) map for exploring Spain: who lives where, how old they are, what they earn, how unequal it is, what households look like, and what the land is like. Every number is computed by a reproducible pipeline from recorded public sources, and the map shows where each one comes from.
+Hexpaña is an interactive, bilingual (Spanish/English) map for exploring Spain: who lives where, how old they are, what they earn and from what, whether they have work and higher education, how unequal it is, what households and homes look like, and what the land is like. Every number is computed by a reproducible pipeline from recorded public sources, and the map shows where each one comes from.
 
 It works at four levels of detail, and you move between them by zooming:
 
@@ -35,9 +35,14 @@ It works at four levels of detail, and you move between them by zooming:
 | People | Population density | INE municipal register (table 29005) + census-section boundaries | 2025 | municipality |
 | People | Population change 2015–2025 | INE municipal register (29005) | 2015→2025 | municipality |
 | People | Average age · Aged 65+ · Under 18 · Foreign nationals | INE Household Income Distribution Atlas, demographics (30832) | 2024 | census section |
+| People | Born abroad | INE Census 2021, indicators per census section | 2021 | census section |
 | Economy | Net income per person | INE Income Atlas (30824) | 2024 | census section |
 | Economy | Inequality (Gini) | INE Income Atlas (37677) | 2024 | census section |
+| Economy | Low-income population (below 60% of Spain's median) | INE Income Atlas (30829) | 2024 | census section |
+| Economy | Wages · Pensions · Unemployment benefits, each as a share of income | INE Income Atlas (30825, weighted with 30824) | 2024 | census section |
+| Work and education | Unemployment rate · Employment rate · Higher education | INE Census 2021, indicators per census section | 2021 | census section |
 | Households | Household size · Single-person households | INE Income Atlas, demographics (30832) | 2024 | census section |
+| Housing | Second and empty homes · Rented homes | INE Census 2021, indicators per census section | 2021 | census section |
 | Land | Average elevation · Average slope | Copernicus DEM GLO-90 (90 m) | 2021 release | 90 m pixel |
 
 In the app you can:
@@ -69,18 +74,25 @@ OpenStreetMap districts ────┘        ─► allocate additive terms �
    - The shaded relief comes from Mapterhorn's open terrain tiles.
    - Elevation and slope are computed in the pipeline from 98 Copernicus GLO-90 tiles (`dem.py`). Each place's land pixels are averaged, weighted by their true area.
    - Ruggedness is measured as the average slope, not the spread of elevations. The spread grows with the size of the place, which would make Spain, municipalities and hexagons incomparable.
-8. **Ratios done right.** Every lens is a numerator over a denominator of quantities that add up (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Gini, the one non-additive measure, is shown for hexagons as the population-weighted mean of their sections, and the app says so.
-9. **Missing is never zero.** INE's suppressed values stay missing. A section without its own value takes its municipality's (the About page counts these). If both are missing, the place is hatched as "no data".
-10. **One colour scale on screen.** Each level has its own 2nd–98th-percentile scale. As finer levels fade in, every visible fill blends to the finest level's scale, so a single legend reads the whole screen. The ramps are one blue hue, or red–grey–blue for population change.
-11. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if Spanish and English ever differ in keys.
+8. **Census 2021, from its own section map** (`census.py`).
+   - INE publishes the census per section as fractions. The pipeline rebuilds the counts behind them (people aged 16+, active, unemployed, dwellings), so they add up like every other lens.
+   - Those sections are the 36,333 of 1 January 2021, not the 2025 ones: 338 of them (274,092 people) no longer exist under the same code. So they get their own overlay onto the hexagons and city cells the 2025 pass kept. All 47,400,798 census residents are placed.
+   - Municipalities add up their 2021 sections by code. Districts receive the 2021 sections by the area inside their 2025 outline, because 170 of 10,455 district codes cover a different territory four years later.
+   - INE hides every indicator in sections under 100 residents (1,363 sections, 76,354 people). Nothing is imputed, so 1,357 small municipalities show no census data.
+9. **Ratios done right.** Every lens is a numerator over a denominator of quantities that add up (people, households, euros × people). A place's value is Σnum / Σden, never an average of averages. Income-source shares are weighted by euros of gross income, not by residents. Gini, the one non-additive measure, is shown for hexagons as the population-weighted mean of their sections, and the app says so.
+10. **Missing is never zero.** INE's suppressed values stay missing. A section without its own Income Atlas value takes its municipality's (the About page counts these). If both are missing, the place is hatched as "no data".
+11. **One colour scale on screen.** Each level has its own 2nd–98th-percentile scale. As finer levels fade in, every visible fill blends to the finest level's scale, so a single legend reads the whole screen. The ramps are one blue hue, or red–grey–blue for population change.
+12. **Bilingual by construction.** Every visible string lives in `web/src/i18n.ts` and `about-text.ts`, and a test fails if Spanish and English ever differ in keys.
 
 ## Data sources and licences
 
 | Data | Publisher | Used for | Licence |
 |---|---|---|---|
 | Municipal register, table 29005 | INE | population, density, change | Reuse with attribution ("Fuente: INE") |
-| Household Income Distribution Atlas, tables 30824, 30832, 37677 | INE | income, Gini, age, nationality, households (sections, districts, municipalities) | Reuse with attribution ("Fuente: INE") |
+| Household Income Distribution Atlas, tables 30824, 30825, 30829, 30832, 37677 | INE | income and its sources, low income, Gini, age, nationality, households (sections, districts, municipalities) | Reuse with attribution ("Fuente: INE") |
+| Population and Housing Census 2021, indicators per census section | INE | unemployment, employment, education, place of birth, housing | Reuse with attribution ("Fuente: INE") |
 | Census-section boundaries, 1 Jan 2025 | INE | every boundary on the map | Reuse with attribution ("Fuente: INE") |
+| Census-section boundaries, 1 Jan 2021 | INE | placing the Census 2021 sections on the map | Reuse with attribution ("Fuente: INE") |
 | Copernicus DEM GLO-90 (2021 release, via AWS open data) | ESA / Copernicus | elevation and slope | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA |
 | Level-9 administrative boundaries (via Overpass) | OpenStreetMap | district names | ODbL 1.0, © OpenStreetMap contributors |
 | Terrain tiles (in the browser) | Mapterhorn | relief shading | open sources, see [mapterhorn.com/attribution](https://mapterhorn.com/attribution) |
@@ -94,7 +106,7 @@ Requirements: Node ≥ 20 and [uv](https://docs.astral.sh/uv/).
 cd web && npm install && npm run dev        # http://localhost:5173
 ```
 
-The built data is committed in `web/public/data/`, so the site runs without the pipeline. To rebuild the data, run the command below. The first time it downloads about 1 GB from INE and 330 MB of elevation tiles into `~/.cache/spainciv`; after that it takes about 30 s.
+The built data is committed in `web/public/data/`, so the site runs without the pipeline. To rebuild the data, run the command below. The first time it downloads about 3 GB from INE and 330 MB of elevation tiles into `~/.cache/spainciv`; after that it takes about a minute.
 
 ```bash
 cd pipeline && uv run python -m spainciv.build
@@ -111,7 +123,7 @@ cd web && npm test                          # 40 tests
 
 ```
 pipeline/                    Python data pipeline (uv)
-  src/spainciv/              sources, fetch, ine, hexgrid, geometry, allocate, cities, osm, dem, lenses, export, build
+  src/spainciv/              sources, fetch, ine, hexgrid, geometry, allocate, cities, census, osm, dem, lenses, export, build
   tests/                     unit tests + checks on the real built data (-m data)
   manifest.json              provenance of every input (URL, date, size, SHA-256)
   dem_tiles.json             the 98 elevation tiles and their hashes
@@ -164,18 +176,24 @@ The second version was built the same evening:
 - Ceuta and Melilla on the main map;
 - the deployment.
 
+The third round, on 1 December 2026, added the Census 2021 lenses (work, education, housing, place of birth) and the income-source and low-income lenses. It was built with Claude Fable 5.2.
+
 ## Known limitations
 
 - A hexagon's value is a computed allocation, which assumes people are spread evenly within each census section. It is not a measurement.
-- Years differ: population is from 2025; income and demographics from 2024. 15 municipalities created after 2015 have no population change.
-- "Foreign nationals" measures nationality, not place of birth.
+- Years differ: population is from 2025; income and demographics from 2024; work, education and housing from the Census at 1 January 2021, in the middle of the pandemic. 15 municipalities created after 2015 have no population change.
+- The census lenses have no data for 1,357 small municipalities: INE hides sections under 100 residents, and nothing is imputed.
+- "Second and empty homes" cannot tell the two apart: the section file only separates main homes from the rest.
+- Pensions and unemployment benefits as a share of income have no data for the Basque Country.
+- "Low-income population" comes from tax records. It is not the official at-risk-of-poverty rate.
+- "Foreign nationals" measures nationality (2024); "Born abroad" measures place of birth (2021).
 - The Copernicus DEM is a surface model: in cities and forests it includes buildings and trees.
 - District names cover 133 of 3,392 districts. The rest are numbered, as INE publishes them.
 - The app is light mode only.
 
 ## En español
 
-Hexpaña es un mapa interactivo y bilingüe para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana, cuánta desigualdad hay, cómo son sus hogares y cómo es su territorio. Funciona en cuatro niveles que se recorren con el zoom:
+Hexpaña es un mapa interactivo y bilingüe para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y de qué, si tiene trabajo y estudios, cuánta desigualdad hay, cómo son sus hogares y sus viviendas y cómo es su territorio. Funciona en cuatro niveles que se recorren con el zoom:
 - hexágonos de igual superficie para todo el país;
 - los 8.132 municipios, con sus cifras oficiales;
 - los distritos censales de las ciudades (Arganzuela, Chamberí, Gràcia, Triana…), con sus cifras oficiales y su puesto en la ciudad;

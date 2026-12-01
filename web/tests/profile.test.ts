@@ -18,6 +18,13 @@ describe("groupLenses", () => {
   });
 });
 
+describe("group order", () => {
+  it("puts work after the economy and housing after households", () => {
+    const g = groupLenses([mk("rent", "housing"), mk("job", "work"), mk("hh", "households"), mk("inc", "economy"), mk("alt", "land")]);
+    expect(g.map((x) => x.group)).toEqual(["economy", "work", "households", "housing", "land"]);
+  });
+});
+
 describe("profileRows", () => {
   const lenses = [mk("a", "people"), mk("b", "people", null)];
 

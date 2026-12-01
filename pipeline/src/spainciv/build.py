@@ -15,13 +15,14 @@ import shapely
 from . import dem, osm
 from . import fetch as fetch_mod
 from .allocate import HEX_AREA_KM2, aggregate, municipal_weights, section_hex_shares
+from .census import census_values
 from .cities import CITY_MIN_POP, CITY_R, city_cells, mixed_pieces
 from .export import clean, feature_collection, rounded_geometry, write_json
 from .geometry import REPO, extract, in_frame, land_km2, load_sections, simplified_layers
 from .hexgrid import FRAMES, HEX_R
 from .ine import read_adrh, read_padron
 from .lenses import (
-    ADRH_INDICATORS, DEMO, GINI, LENSES, PADRON, POP, RENTA, SECC,
+    ADRH_INDICATORS, CENSO, DEMO, FUENTES, GINI, LENSES, PADRON, POP, RENTA, SECC, SECC21, UMBRALES,
     check_unmatched, finalize, municipal_adrh_terms, municipal_terms, municipal_values, published_values, section_terms,
 )
 from .names import display_name
@@ -29,6 +30,7 @@ from .sources import SOURCES
 
 OUT = REPO / "web" / "public" / "data"
 ADRH_YEAR = "2024"
+ADRH_TABLES = (DEMO, RENTA, GINI, FUENTES, UMBRALES)
 PADRON_YEARS = ("2015", "2025")
 _t0 = time.time()
 
@@ -67,7 +69,7 @@ def main() -> None:
     paths = {sid: fetch_mod.fetch(sid) for sid in SOURCES}
     log("sources ready")
     sections = load_sections(paths[SECC])
-    adrh = pd.concat([read_adrh(paths[s], year=ADRH_YEAR, indicators=ADRH_INDICATORS) for s in (DEMO, RENTA, GINI)], ignore_index=True)
+    adrh = pd.concat([read_adrh(paths[s], year=ADRH_YEAR, indicators=ADRH_INDICATORS) for s in ADRH_TABLES], ignore_index=True)
     padron = read_padron(paths[PADRON], years=PADRON_YEARS)
     log(f"read {len(sections)} sections, {len(adrh)} ADRH rows, {len(padron)} Padrón codes")
 
@@ -109,6 +111,14 @@ def main() -> None:
     cities = city_pass(projected, hexes_proj, hex_pop, pieces, sec_pop, sec_mun, sterms, mterms, padron)
     log(f"city cells: {len(cities['cells'])} in {len(cities['split'])} split hexagons")
 
+    census = census_values(paths[CENSO], load_sections(paths[SECC21]), sections, hexes_proj, cities["cells"], cities["split"])
+    hex_vals = hex_vals.join(census["hex"], how="outer")
+    mun_vals = mun_vals.join(census["mun"], how="outer")
+    cities["vals"] = cities["vals"].join(census["city"], how="outer")
+    national.update(census["national"])
+    st = census["stats"]
+    log(f"census 2021: {st['sections']} sections, {st['hiddenSections']} hidden, {st['placedPeople'] / st['people']:.5%} of people placed")
+
     layers = simplified_layers(extract(paths[SECC], paths[SECC].parent.parent.parent / "work" / "secciones_2025"),
                                fetch_mod.cache_dir() / "work" / "layers")
     log("simplified layers ready")
@@ -128,7 +138,7 @@ def main() -> None:
     hex_vals = hex_vals.join(terr["hex"], how="outer")
     mun_vals = mun_vals.join(terr["mun"], how="outer")
     cities["vals"] = cities["vals"].join(terr["city"], how="outer")
-    dis["vals"] = dis["vals"].combine_first(terr["dis"])
+    dis["vals"] = dis["vals"].combine_first(terr["dis"]).combine_first(census["dis"])
     single = ~dis["vals"].index.isin(dis["geo"].CDIST)
     for col in ("elevation", "slope"):  # one district = the municipality
         dis["vals"].loc[single, col] = dis["vals"].index[single].str[:5].map(mun_vals[col]).values
@@ -143,7 +153,7 @@ def main() -> None:
     write_districts(dis, dec)
     write_boundaries(layers)
     write_places(muns, sections, padron["2025"], dis)
-    write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, len(sections), cities, dis)
+    write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, len(sections), cities, dis, census["stats"])
     log(f"wrote {OUT}")
 
 
@@ -312,7 +322,7 @@ def district_rows(dis) -> list:
     )
 
 
-def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n_sections, cities, dis) -> None:
+def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n_sections, cities, dis, census) -> None:
     multi = dis["vals"].reindex(dis["geo"].CDIST)
     manifest = {e["id"]: e for e in json.loads(fetch_mod.MANIFEST.read_text())}
     imputed = sterms.groupby("lens").imputed.sum()
@@ -331,7 +341,7 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
             "coverage": {"hex": int(hex_vals[l.id].notna().sum()), "mun": int(mun_vals[l.id].notna().sum()),
                          "city": int(cities["vals"][l.id].notna().sum()),
                          "dis": int(multi[l.id].notna().sum()) if l.id in multi else 0},
-            "imputedSections": int(imputed.get(l.id, 0)),
+            "imputedSections": int(imputed.get(l.id, 0)) if l.indicator else None,  # only the income atlas imputes
         })
     write_json({
         "generated": dt.date.today().isoformat(),
@@ -341,6 +351,7 @@ def write_meta(hexes, hex_vals, mun_vals, national, sterms, padron, unmatched, n
                  "count": len(cities["cells"]), "minPop": CITY_MIN_POP, "parents": len(cities["split"])},
         "districts": {"count": len(dis["geo"]), "named": int(dis["geo"].name.notna().sum()),
                       "municipalities": int(dis["geo"].CUMUN.nunique()), "all": int(len(dis["vals"]))},
+        "census": census,
         "totals": {
             "population": int(padron["2025"].dropna().sum()),
             "municipalities": int(mun_vals.index.size),

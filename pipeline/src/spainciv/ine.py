@@ -29,14 +29,19 @@ def split_code(label: str) -> tuple[str, str]:
 def read_adrh(path: Path, *, year: str, indicators: set[str] | None = None) -> pd.DataFrame:
     """Rows of an ADRH table for one year, at municipality, district and section level.
 
+    Some tables carry breakdown columns (e.g. Sexo) between the places and the
+    indicator: only their 'Total' rows are read.
+
     Returns columns: level ('mun' | 'dis' | 'sec'), code, indicator, value (float or NaN).
     """
     rows: list[tuple[str, str, str, float | None]] = []
     with open(path, encoding="utf-8-sig") as f:
         next(f)  # header
         for line in f:
-            mun, dis, sec, ind, period, total = line.rstrip("\n").split(";")
+            mun, dis, sec, *breakdowns, ind, period, total = line.rstrip("\n").split(";")
             if period != year or (indicators is not None and ind not in indicators):
+                continue
+            if any(b != "Total" for b in breakdowns):
                 continue
             if sec:
                 level, code = "sec", split_code(sec)[0]

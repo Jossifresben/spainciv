@@ -24,6 +24,18 @@
     "title_en": "Household Income Distribution Atlas: demographic indicators"
   },
   {
+    "id": "ine_adrh_fuentes_30825",
+    "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/30825.csv",
+    "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=30825",
+    "retrieved": "2026-12-01",
+    "bytes": 325922650,
+    "sha256": "2604c88796dfc125172932c6f4ceb96fe3551275d6ce32cdc534bd4877ea668f",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Atlas de Distribución de Renta de los Hogares: distribución por fuente de ingresos",
+    "title_en": "Household Income Distribution Atlas: income by source"
+  },
+  {
     "id": "ine_adrh_gini_37677",
     "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/37677.csv",
     "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=37677",
@@ -48,6 +60,30 @@
     "title_en": "Household Income Distribution Atlas: mean and median income indicators"
   },
   {
+    "id": "ine_adrh_umbrales_30829",
+    "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/30829.csv",
+    "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=30829",
+    "retrieved": "2026-12-01",
+    "bytes": 1654868389,
+    "sha256": "9b80493f662162e70b63bbb46ea6a7cfda09c47f7646cfa14a8ddf6b4251a7da",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Atlas de Distribución de Renta de los Hogares: población por debajo y por encima de umbrales relativos de renta",
+    "title_en": "Household Income Distribution Atlas: population below and above relative income thresholds"
+  },
+  {
+    "id": "ine_censo2021_secciones",
+    "url": "https://www.ine.es/censos2021/C2021_Indicadores.csv",
+    "page": "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736176992&menu=resultados&idp=1254735572981",
+    "retrieved": "2026-12-01",
+    "bytes": 8049871,
+    "sha256": "f1749637f2b14da34b80f845accd5d13468905e7bddc166aaf333855524391d8",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Censos de Población y Viviendas 2021: indicadores para secciones censales",
+    "title_en": "Population and Housing Censuses 2021: indicators for census sections"
+  },
+  {
     "id": "ine_padron_29005",
     "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/29005.csv",
     "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=29005",
@@ -58,6 +94,18 @@
     "publisher": "INE",
     "title_es": "Cifras oficiales de población de los municipios españoles (Revisión del Padrón Municipal)",
     "title_en": "Official population figures of Spanish municipalities (Municipal Register)"
+  },
+  {
+    "id": "ine_secciones_2021",
+    "url": "https://www.ine.es/prodyser/cartografia/seccionado_2021.zip",
+    "page": "https://www.ine.es/prodyser/cartografia/seccionado_2021.zip",
+    "retrieved": "2026-12-01",
+    "bytes": 64354891,
+    "sha256": "03e1b38b8ad6c48157783b34a7d7a52ae1af1ee25c6b7e95e1c9dbfffbac1bcd",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Cartografía digitalizada de secciones censales a 1 de enero de 2021",
+    "title_en": "Census-section boundaries at 1 January 2021"
   },
   {
     "id": "ine_secciones_2025",

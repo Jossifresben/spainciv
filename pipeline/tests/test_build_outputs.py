@@ -152,3 +152,51 @@ def test_district_populations_add_up_to_their_municipality(districts, muns):
 def test_districts_have_no_population_change(meta):
     cov = {l["id"]: l["coverage"]["dis"] for l in meta["lenses"]}
     assert cov["change"] == 0 and cov["income"] == meta["districts"]["count"]
+
+
+NEW = ["poverty", "wages", "pensions", "unempben", "unemployment", "employment", "tertiary", "bornabroad", "nonmain", "renting"]
+CENSUS = NEW[4:]
+
+
+def test_census_people_are_all_placed(meta):
+    c = meta["census"]
+    assert c["placedPeople"] == c["people"]  # every 2021 section landed on a kept hexagon
+    assert 0 < c["hiddenPeople"] < 0.005 * c["people"]  # INE hides sections under 100 residents
+
+
+def test_new_lenses_are_plausible(meta):
+    lenses = {l["id"]: l for l in meta["lenses"]}
+    assert len(lenses) == 22
+    assert 12 <= lenses["unemployment"]["national"] <= 20  # Census at 1 January 2021
+    assert 25 <= lenses["tertiary"]["national"] <= 40
+    assert 25 <= lenses["nonmain"]["national"] <= 35  # about 3 in 10 dwellings are not a main home
+    assert 12 <= lenses["renting"]["national"] <= 20
+    assert 15 <= lenses["poverty"]["national"] <= 25
+    assert 55 <= lenses["wages"]["national"] <= 65
+    assert lenses["wages"]["national"] + lenses["pensions"]["national"] + lenses["unempben"]["national"] < 100
+    for i in CENSUS:
+        assert lenses[i]["imputedSections"] is None and lenses[i]["year"] == 2021  # the census is never imputed
+    assert lenses["wages"]["imputedSections"] >= 0 and lenses["density"]["imputedSections"] is None
+
+
+def test_madrid_has_every_new_lens_at_every_level(muns, districts, hexes, cities):
+    mad = next(f["properties"] for f in muns if f["properties"]["c"] == "28079")
+    assert all(mad[i] is not None for i in NEW)
+    dis = [f["properties"] for f in districts if f["properties"]["m"] == "28079"]
+    assert all(d[i] is not None for d in dis for i in NEW)
+    by_name = {d["n"]: d for d in dis}
+    assert by_name["Chamartín"]["tertiary"] > by_name["Puente de Vallecas"]["tertiary"] + 20
+    assert by_name["Puente de Vallecas"]["unemployment"] > by_name["Chamartín"]["unemployment"]
+    in_madrid = lambda fs: [f["properties"] for f in fs if str(f["properties"]["m"]).startswith("28079:")]  # noqa: E731
+    for feats in (hexes, cities):
+        got = in_madrid(feats)
+        assert got and all(p[i] is not None for p in got for i in CENSUS)
+
+
+def test_census_gaps_are_null_not_zero(meta, muns):
+    by_code = {f["properties"]["c"]: f["properties"] for f in muns}
+    assert all(by_code["48916"][i] is None for i in CENSUS)  # Usansolo: created after the 2021 Census
+    assert by_code["48036"]["pensions"] is None and by_code["48036"]["wages"] is not None  # Basque Country: no pension share
+    missing = sum(1 for p in by_code.values() if p["unemployment"] is None)
+    assert missing == meta["totals"]["municipalities"] - meta["census"]["municipalities"]
+    assert not any(p["unemployment"] == 0 and (p["pop"] or 0) > 500 for p in by_code.values())

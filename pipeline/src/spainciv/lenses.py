@@ -16,9 +16,12 @@ import pandas as pd
 
 POP = "Población"
 HH_SIZE = "Tamaño medio del hogar"
+GROSS = "Renta bruta media por persona"
 DEMO, RENTA, GINI, PADRON, SECC = (
     "ine_adrh_demo_30832", "ine_adrh_renta_30824", "ine_adrh_gini_37677", "ine_padron_29005", "ine_secciones_2025",
 )
+FUENTES, UMBRALES = "ine_adrh_fuentes_30825", "ine_adrh_umbrales_30829"
+CENSO, SECC21 = "ine_censo2021_secciones", "ine_secciones_2021"
 DEM = "copernicus_dem_glo90"
 
 
@@ -32,8 +35,8 @@ class LensDef:
     level: str  # finest level the data exists at: 'sec' | 'mun' | 'dem' (computed from the elevation pixels)
     year: int
     sources: tuple[str, ...]
-    indicator: str | None = None  # ADRH indicator name
-    weight: str = "pop"  # 'pop' | 'hh' for section lenses
+    indicator: str | None = None  # ADRH indicator name; None for lenses not read from the income atlas
+    weight: str = "pop"  # ADRH lenses: 'pop' (people) | 'hh' (households) | 'gross' (euros of gross income)
     complement: bool = False  # value = 100 - indicator
     factor: float = 1.0
 
@@ -45,15 +48,29 @@ LENSES: list[LensDef] = [
     LensDef("over65", "people", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de población de 65 y más años"),
     LensDef("under18", "people", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de población menor de 18 años"),
     LensDef("foreign", "people", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de población española", complement=True),
+    LensDef("bornabroad", "people", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("income", "economy", "eur", "linear", 0, "sec", 2024, (RENTA, DEMO), "Renta neta media por persona"),
     LensDef("gini", "economy", "index", "linear", 1, "sec", 2024, (GINI, DEMO), "Índice de Gini"),
+    LensDef("poverty", "economy", "pct", "linear", 1, "sec", 2024, (UMBRALES, DEMO),
+            "Población con ingresos por unidad de consumo por debajo 60% de la mediana"),
+    LensDef("wages", "economy", "pct", "linear", 1, "sec", 2024, (FUENTES, RENTA, DEMO), "Fuente de ingreso: salario", weight="gross"),
+    LensDef("pensions", "economy", "pct", "linear", 1, "sec", 2024, (FUENTES, RENTA, DEMO), "Fuente de ingreso: pensiones", weight="gross"),
+    LensDef("unempben", "economy", "pct", "linear", 1, "sec", 2024, (FUENTES, RENTA, DEMO),
+            "Fuente de ingreso: prestaciones por desempleo", weight="gross"),
+    LensDef("unemployment", "work", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("employment", "work", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("tertiary", "work", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("hhsize", "households", "people", "linear", 2, "sec", 2024, (DEMO,), HH_SIZE),
     LensDef("single", "households", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de hogares unipersonales", weight="hh"),
+    LensDef("nonmain", "housing", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("renting", "housing", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("elevation", "land", "m", "linear", 0, "dem", 2021, (DEM,)),
     LensDef("slope", "land", "pct", "linear", 1, "dem", 2021, (DEM,)),
 ]
 BY_ID = {l.id: l for l in LENSES}
-ADRH_INDICATORS = {POP, HH_SIZE} | {l.indicator for l in LENSES if l.indicator}
+ADRH_LENSES = [l for l in LENSES if l.indicator]
+CENSUS_LENSES = [l for l in LENSES if CENSO in l.sources]
+ADRH_INDICATORS = {POP, HH_SIZE, GROSS} | {l.indicator for l in ADRH_LENSES}
 
 
 def _wide(adrh: pd.DataFrame, level: str) -> pd.DataFrame:
@@ -65,21 +82,20 @@ def _wide(adrh: pd.DataFrame, level: str) -> pd.DataFrame:
 def _terms(values: pd.DataFrame, imputed: pd.DataFrame, unit: str) -> pd.DataFrame:
     """values/imputed: wide frames indexed by unit code. Returns long additive terms."""
     pop = values[POP]
-    hh = pop / values[HH_SIZE].where(values[HH_SIZE] > 0)
+    weights = {"pop": pop, "hh": pop / values[HH_SIZE].where(values[HH_SIZE] > 0), "gross": pop * values[GROSS]}
+    needs = {"pop": None, "hh": HH_SIZE, "gross": GROSS}  # the indicator each weight is built from, besides population
     out = []
-    for lens in LENSES:
-        if lens.level != "sec":
-            continue
+    for lens in ADRH_LENSES:
         v = values[lens.indicator]
         if lens.id == "hhsize":
-            num, den = pop, hh
+            num, den = pop, weights["hh"]
         else:
             if lens.complement:
                 v = 100.0 - v
-            weight = hh if lens.weight == "hh" else pop
+            weight = weights[lens.weight]
             num, den = v * weight, weight
-        uses_households = lens.weight == "hh" or lens.id == "hhsize"
-        imp = imputed[lens.indicator] | imputed[HH_SIZE] if uses_households else imputed[lens.indicator]
+        extra = HH_SIZE if lens.id == "hhsize" else needs[lens.weight]
+        imp = imputed[lens.indicator] | imputed[extra] if extra else imputed[lens.indicator]
         df = pd.DataFrame({unit: values.index, "lens": lens.id, "num": num.values, "den": den.values, "imputed": imp.values})
         out.append(df[df.num.notna() & df.den.notna() & (df.den > 0)])
     return pd.concat(out, ignore_index=True)
@@ -107,12 +123,10 @@ def municipal_values(adrh: pd.DataFrame) -> pd.DataFrame:
 
 
 def published_values(adrh: pd.DataFrame, level: str) -> pd.DataFrame:
-    """Published values for section lenses at 'mun' or 'dis' level: DataFrame[code, lens, value]."""
+    """Published values for income-atlas lenses at 'mun' or 'dis' level: DataFrame[code, lens, value]."""
     mun = _wide(adrh, level)
     out = []
-    for lens in LENSES:
-        if lens.level != "sec":
-            continue
+    for lens in ADRH_LENSES:
         v = mun[lens.indicator]
         if lens.complement:
             v = 100.0 - v
