@@ -189,23 +189,36 @@ The first version was built in a single session on 30 November 2026. The times b
 |---|---|
 | Session start → first ready version | **1 h 23 min 53 s** |
 | Go-ahead → first ready version | **40 min 30 s** |
+| Claude's working time, session start → first ready version | **47 min 11 s** |
 
-The second version was built the same evening:
-- the place-first layout;
-- city hexagons;
-- census districts;
-- relief and the land lenses;
-- Ceuta and Melilla on the main map;
-- the deployment.
+### Later releases
 
-The third round, on 1 December 2026, added the Census 2021 lenses (work, education, housing, place of birth) and the income-source and low-income lenses. It was built with Claude Fable 5.2. The same day, with Claude Opus 5.5:
-- the general elections of 2023 and 2026, the winner maps and the change between them;
-- lens values that load one group at a time;
-- nine more demographic lenses and a population pyramid for every municipality;
-- search across all 3,392 census districts;
-- a one-time notice on phones.
+The later releases are timed from the same session log and from the release timestamps on GitHub and Zenodo, in Madrid time. There are two measures:
+- **clock time** runs from the first message about a release to the last step of publishing it, when its Zenodo record was created and checked. It includes the time spent reviewing, testing and replying;
+- **Claude's working time** adds up only the stretches when Claude was at work: from each message to the end of the reply, including the time commands, downloads and deploys took to run. Time spent waiting for an answer is left out.
 
-That became version 1.0.0.
+A script adds these up from the log, so none of the figures is an estimate.
+
+| Release | From → to | Clock time | Claude's working time | Model |
+|---|---|---|---|---|
+| 0.2.0 | 30 Nov 21:21 → 1 Dec 01:21 | 4 h 00 min 43 s | **1 h 24 min 52 s** | Claude Opus 5.5 |
+| 0.3.0 | 1 Dec 09:57 → 10:55 | 58 min 00 s | **18 min 35 s** | Claude Fable 5.2 |
+| 1.0.0 | 1 Dec 11:29 → 14:07 | 2 h 38 min 03 s | **1 h 11 min 12 s** | Claude Opus 5.5 |
+
+- **0.2.0**, the same evening: the place-first layout, city hexagons, census districts, relief and the land lenses, Ceuta and Melilla on the main map, the phone layout, link previews, the deployment and the first Zenodo deposit.
+- **0.3.0**, on 1 December: the Census 2021 lenses (work, education, housing, place of birth) and the income-source and low-income lenses.
+- **1.0.0**, the same day, in four parts:
+
+| Part of 1.0.0 | Claude's working time (to the minute) |
+|---|---|
+| The general elections of 2023 and 2026: winner maps, party shares, turnout and the change between them | 42 min |
+| Lens values that load one group at a time, nine more demographic lenses, a population pyramid for every municipality, search across all 3,392 census districts | 21 min |
+| A one-time notice on phones | 2 min |
+| About page and README brought up to date, the release, and the Zenodo record with its image | 6 min |
+
+The elections took 1 h 40 min on the clock, partly because the two Interior Ministry files had to be downloaded by hand: both sites block scripts.
+
+From the first version to 1.0.0, Claude's working time adds up to **3 h 41 min 51 s**.
 
 ## Known limitations
 
@@ -337,7 +350,34 @@ Cada versión queda archivada en Zenodo. El DOI [10.5281/zenodo.24702253](https:
 
 Hexpaña se diseñó y se construyó con [Claude Code](https://claude.com/claude-code) y **Claude Opus 5.5 Extra** (Anthropic), a partir de un [estudio de viabilidad](docs/research/2026-11-30-feasibility-handover.md) sin una línea de código. Las decisiones de diseño están en `docs/superpowers/specs/`.
 
-La primera versión se hizo en una sola sesión el 30 de noviembre de 2026: **1 h 23 min 53 s** desde el inicio de la sesión hasta la primera versión lista (40 min 30 s desde la luz verde). La segunda llegó esa misma tarde, con la ficha centrada en el lugar, los hexágonos urbanos, los distritos, el relieve, Ceuta y Melilla en el mapa principal y la publicación en la web. El 1 de diciembre, con Claude Fable 5.2, se sumaron los indicadores del Censo 2021 y las fuentes de la renta. Ese mismo día, con Claude Opus 5.5, llegaron las elecciones de 2023 y 2026 con sus mapas de ganadores y de cambio, la descarga por grupos, nueve indicadores demográficos más, las pirámides de población, la búsqueda de distritos y el aviso para móviles: la versión 1.0.0.
+La primera versión se hizo en una sola sesión el 30 de noviembre de 2026: **1 h 23 min 53 s** desde el inicio de la sesión hasta la primera versión lista (40 min 30 s desde la luz verde), de los que Claude trabajó 47 min 11 s.
+
+Las versiones siguientes se miden con el mismo registro de la sesión y con las horas de publicación en GitHub y Zenodo, en hora de Madrid. Hay dos medidas:
+- el **tiempo de reloj** va del primer mensaje sobre una versión hasta el último paso de su publicación, con el registro de Zenodo creado y comprobado. Incluye el tiempo de revisar, probar y responder;
+- el **trabajo de Claude** suma solo los tramos en que Claude trabajaba: de cada mensaje al final de su respuesta, con lo que tardaron en correr los comandos, las descargas y los despliegues. La espera de una respuesta queda fuera.
+
+Las sumas las hace un script a partir del registro, así que ninguna cifra es una estimación.
+
+| Versión | Desde → hasta | Tiempo de reloj | Trabajo de Claude | Modelo |
+|---|---|---|---|---|
+| 0.2.0 | 30 nov 21:21 → 1 dic 01:21 | 4 h 00 min 43 s | **1 h 24 min 52 s** | Claude Opus 5.5 |
+| 0.3.0 | 1 dic 09:57 → 10:55 | 58 min 00 s | **18 min 35 s** | Claude Fable 5.2 |
+| 1.0.0 | 1 dic 11:29 → 14:07 | 2 h 38 min 03 s | **1 h 11 min 12 s** | Claude Opus 5.5 |
+
+- **0.2.0**, esa misma noche: la ficha centrada en el lugar, los hexágonos urbanos, los distritos, el relieve y los indicadores del terreno, Ceuta y Melilla en el mapa principal, el diseño para móviles, las vistas previas de los enlaces, la publicación en la web y el primer depósito en Zenodo.
+- **0.3.0**, el 1 de diciembre: los indicadores del Censo 2021 (trabajo, estudios, vivienda, lugar de nacimiento) y los de las fuentes de la renta y la renta baja.
+- **1.0.0**, ese mismo día, en cuatro partes:
+
+| Parte de la 1.0.0 | Trabajo de Claude (al minuto) |
+|---|---|
+| Las elecciones generales de 2023 y 2026: mapas de ganadores, voto por partido, participación y cambio | 42 min |
+| La descarga de los valores por grupos, nueve indicadores demográficos más, una pirámide de población por municipio y la búsqueda en los 3.392 distritos censales | 21 min |
+| El aviso para móviles | 2 min |
+| La página «Acerca de» y el README al día, la publicación y el registro de Zenodo con su imagen | 6 min |
+
+Las elecciones llevaron 1 h 40 min de reloj, en parte porque los dos archivos del Ministerio del Interior hubo que descargarlos a mano: los dos sitios bloquean los scripts.
+
+De la primera versión a la 1.0.0, el trabajo de Claude suma **3 h 41 min 51 s**.
 
 ### Limitaciones
 

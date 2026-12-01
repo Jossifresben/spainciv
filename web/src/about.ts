@@ -81,6 +81,9 @@ function render(meta: Meta, lang: Lang): void {
     </tr></thead><tbody>${sourceRows}</tbody></table></div>
     <h2>${esc(A("limitsTitle"))}</h2><ul>${(["limit1", "limit2", "limit3", "limit4", "limit5", "limit6", "limit7", "limit8"] as const).map((k) => `<li>${fill(A(k), vars)}</li>`).join("")}</ul>
     <h2>${esc(A("techTitle"))}</h2>${P("tech")}
+    <h2>${esc(A("builtTitle"))}</h2>${P("built")}
+    <div class="table-wrap">${A("builtTable")}</div>
+    <p class="muted table-note">${esc(A("builtNote"))}</p>
     <h2>${esc(A("licenseTitle"))}</h2>${P("license")}
     <h2>${esc(A("citeTitle"))}</h2><p class="cite">${A("cite")}</p>
     <p class="muted">${fill(A("generated"), vars)}</p>`;
