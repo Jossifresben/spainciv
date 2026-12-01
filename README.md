@@ -225,20 +225,135 @@ That became version 1.0.0.
 
 ## En español
 
-Hexpaña es un mapa interactivo y bilingüe para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y de qué, si tiene trabajo y estudios, cuánta desigualdad hay, cómo son sus hogares y sus viviendas, cómo votó en 2023 y 2026 y cómo es su territorio. Funciona en cuatro niveles que se recorren con el zoom:
-- hexágonos de igual superficie para todo el país;
-- los 8.132 municipios, con sus cifras oficiales;
-- los distritos censales de las ciudades (Arganzuela, Chamberí, Gràcia, Triana…), con sus cifras oficiales y su puesto en la ciudad;
-- hexágonos de 1 km² en las grandes ciudades.
+**España, municipio a municipio, con datos públicos.**
 
-Al elegir un municipio aparece su pirámide de población (1 de enero de 2026). Los mapas electorales colorean cada lugar por el partido más votado, más claro cuanto más ajustado el resultado, y el buscador encuentra cualquier municipio o distrito.
+**[Abrir el mapa → hexpana.onrender.com](https://hexpana.onrender.com)** (en inglés: [/en](https://hexpana.onrender.com/en)) · Código: [github.com/Jossifresben/spainciv](https://github.com/Jossifresben/spainciv) · Licencia: MIT · DOI: [10.5281/zenodo.24702253](https://doi.org/10.5281/zenodo.24702253)
 
-Todos los valores se calculan con código reproducible desde las 36.554 secciones censales del INE. Además:
-- cada fuente queda registrada con su huella SHA-256;
-- un dato que falta se muestra como «sin datos», nunca como cero;
-- los nombres de los distritos vienen de OpenStreetMap y solo se usan cuando sus límites coinciden con los del INE.
+**Idea, dirección y revisión:** Jose «Jossi» Fresco Benaim · ORCID [0009-0000-2026-0836](https://orcid.org/0009-0000-2026-0836)  
+**Código:** Claude Opus 5.5 (Anthropic), en [Claude Code](https://claude.com/claude-code)
 
-La idea se inspira en *usaciv* de Andrej Karpathy; el diseño y el código son propios. **Autor:** Jose «Jossi» Fresco Benaim (ORCID [0009-0000-2026-0836](https://orcid.org/0009-0000-2026-0836)). **Mapa:** [hexpana.onrender.com](https://hexpana.onrender.com). La explicación completa está en la página «Acerca de» de la aplicación.
+Hexpaña es un mapa interactivo y bilingüe (castellano e inglés) para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y de qué, si tiene trabajo y estudios, cuánta desigualdad hay, cómo son sus hogares y sus viviendas, cómo votó en 2023 y 2026 y cómo es su territorio. Cada cifra la calcula código reproducible a partir de fuentes públicas registradas, y el mapa dice de dónde sale cada una.
+
+Funciona a cuatro escalas, y se pasa de una a otra con el zoom:
+
+1. **Hexágonos de igual superficie** para todo el país: 5.310, de 12,5 km de vértice a vértice. Todos pesan lo mismo en el mapa, así que un término municipal enorme y casi vacío no domina la imagen.
+2. **Los 8.132 municipios**, con sus cifras oficiales.
+3. **Los distritos censales** de las ciudades (Arganzuela, Chamberí, Gràcia, Triana…): 3.392, con sus cifras oficiales y su puesto dentro de la ciudad.
+4. **Hexágonos de 1 km²** en todas las grandes ciudades, con los bordes y los nombres de los distritos encima.
+
+> **De dónde viene la idea.** Dibujar un país como un mosaico de hexágonos hecho solo con datos públicos es idea de [usaciv](https://karpathy.ai/usaciv/), de Andrej Karpathy, que lo hizo con Estados Unidos. Hexpaña es un diseño y una implementación independientes: no usa código, gráficos ni datos de usaciv, y su aspecto, sus indicadores y su método están pensados para España.
+
+### Qué se puede explorar
+
+| Grupo | Indicadores | Fuente | Año | Nivel más fino |
+|---|---|---|---|---|
+| Población | Densidad de población | Padrón municipal del INE (tabla 29005) y cartografía de secciones censales | 2025 | municipio |
+| Población | Cambio de población 2015–2025 | Padrón municipal (29005) | 2015→2025 | municipio |
+| Población | Edad media · Mayores de 65 años · Menores de 18 · Población extranjera | Atlas de Distribución de Renta de los Hogares del INE, indicadores demográficos (30832) | 2024 | sección censal |
+| Población | Nacidos en el extranjero · Mujeres · Tasa de dependencia · Índice de envejecimiento | Censo de Población y Viviendas 2021, indicadores por sección | 2021 | sección censal |
+| Población | Hombres por cada 100 mujeres de 20 a 39 años | Censo anual de población (68535) | 2026 | municipio |
+| Economía | Renta neta por persona | Atlas de Renta (30824) | 2024 | sección censal |
+| Economía | Desigualdad (Gini) | Atlas de Renta (37677) | 2024 | sección censal |
+| Economía | Población con renta baja (por debajo del 60 % de la mediana de España) | Atlas de Renta (30829) | 2024 | sección censal |
+| Economía | Salarios · Pensiones · Prestaciones por desempleo, cada uno como parte de la renta | Atlas de Renta (30825, ponderado con 30824) | 2024 | sección censal |
+| Trabajo y estudios | Tasa de paro · Tasa de empleo · Estudios superiores · Estudiantes · Jubilados | Censo 2021, indicadores por sección | 2021 | sección censal |
+| Hogares | Tamaño del hogar · Hogares unipersonales | Atlas de Renta, indicadores demográficos (30832) | 2024 | sección censal |
+| Hogares | Hogares de 5 o más personas · Separados o divorciados · Viudos y viudas | Censo 2021, indicadores por sección | 2021 | sección censal |
+| Vivienda | Viviendas secundarias y vacías · Viviendas en alquiler | Censo 2021, indicadores por sección | 2021 | sección censal |
+| Elecciones 2026 | Ganador (con un tono según la ventaja) · Participación · PP · PSOE · Vox · Frente Amplio | Ministerio del Interior, informe de resultados provisionales del 29 de noviembre de 2026 | 2026 | municipio; distrito en Madrid, Barcelona, Sevilla y Bilbao |
+| Elecciones 2023 | Ganador (con un tono según la ventaja) · Participación · PP · PSOE · Vox · Sumar | Ministerio del Interior, resultados definitivos por mesa del 23 de julio de 2023 | 2023 | sección censal |
+| Cambio 2023–2026 | Dónde cambió el ganador · Participación · PP · PSOE · Vox (en puntos) | las dos anteriores | 2023→2026 | municipio; distrito en esas cuatro ciudades |
+| Territorio | Altitud media · Pendiente media | Copernicus DEM GLO-90 (píxeles de 90 m) | edición de 2021 | píxel de 90 m |
+
+Cada municipio, y España entera, tiene además su **pirámide de población** a 1 de enero de 2026, del Censo anual de población del INE.
+
+En la aplicación se puede:
+- **elegir un indicador** en el selector que hay sobre el mapa;
+- **leer la leyenda del mapa.** Es un histograma de los lugares que marca la media de España y el lugar elegido; al pasar el cursor por una barra se resaltan los lugares de ese tramo. En los mapas de ganadores, la leyenda es la lista de partidos con cuántos lugares gana cada uno, y al pasar el cursor por un partido se resaltan;
+- **tocar cualquier lugar.** El panel muestra su valor, cómo queda frente a España y su puesto, y después su perfil: cada indicador como un punto frente a la marca de España. Al tocar una fila se cambia de indicador. Los municipios, y España, muestran también su pirámide de población;
+- **buscar** cualquier municipio o distrito censal: por su nombre (Chamberí, Triana), por ciudad y nombre o, si no tiene nombre, por ciudad y número («Málaga distrito 3»). El buscador no distingue tildes: `caceres`, `coruna`, `alacant` y `chamberi` funcionan;
+- **cambiar de vista:** *Auto* (las cuatro escalas), *Hexágonos* (los grandes y los urbanos) o *Municipios* (municipios y distritos);
+- **compartir el enlace.** Lleva el indicador, el lugar, la vista, el idioma y la posición del mapa;
+- **encender o apagar el sombreado del relieve**;
+- **usarlo en el móvil.** El mapa ocupa la pantalla y el panel es una hoja que se desliza hacia arriba. En la primera visita, un aviso sugiere un ordenador para verlo con más comodidad.
+
+### Cómo funciona
+
+1. **Fuentes con procedencia.** `pipeline/src/spainciv/sources.py` registra cada entrada. Cada descarga se guarda fuera del repositorio, y su dirección, fecha, tamaño y huella SHA-256 quedan en `pipeline/manifest.json`, que la página «Acerca de» muestra.
+2. **Geometría.** Distritos, municipios, provincias y comunidades se obtienen uniendo las 36.554 secciones censales del INE a 1 de enero de 2025, así que los códigos coinciden con las estadísticas y los bordes compartidos siguen siendo compartidos.
+3. **Hexágonos de igual superficie.** Miden 12,5 km de vértice a vértice (unos 101,5 km²) y se trazan en dos proyecciones acimutales de Lambert de áreas iguales, una centrada en España y otra en Canarias, para que ninguno se deforme. Los vértices caen en una retícula entera, así que los vecinos comparten bordes idénticos.
+4. **Reparto por sección censal, no por municipio.** Cada sección se cruza con los hexágonos. Los indicadores por sección (renta, edad, hogares) se reparten por superficie. La población municipal se reparte según dónde vive de verdad la gente, con la población de cada sección, y no de manera uniforme. Un hexágono se conserva si al menos el 15 % es tierra o viven en él 50 personas o más, y cada sección conserva al menos un hexágono. Los totales se conservan sin pérdida.
+5. **Hexágonos urbanos.** Cada hexágono grande con 100.000 habitantes o más se divide en hexágonos de 1,25 km: 83 hexágonos grandes, el 47 % de la población, 8.207 celdas. Las celdas se recortan a la región urbana, que queda como un solo panal continuo, y suman lo mismo que el hexágono que sustituyen (`cities.py`).
+6. **Distritos.** Sus valores son las cifras que publica el INE por distrito, sin imputar nada. La población y la densidad reparten el Padrón 2025 por secciones; el cambio de población no existe por distrito. El INE numera los distritos pero no los nombra, así que `osm.py` toma los nombres de los límites de nivel 9 de OpenStreetMap. Un nombre solo se usa cuando los dos contornos son el mejor par el uno del otro y coinciden al menos en un 60 % (intersección sobre unión). Salen 133 nombres, entre ellos todos los de Madrid (21), Barcelona (10), Sevilla (11) y Bilbao (8); el resto aparece como «distrito 2».
+7. **Relieve.** El sombreado viene de las teselas abiertas de Mapterhorn. La altitud y la pendiente se calculan en el programa a partir de 98 teselas de Copernicus GLO-90 (`dem.py`): en cada lugar se promedian los píxeles de tierra, ponderados por su superficie real. Lo accidentado se mide con la pendiente media y no con la dispersión de altitudes, que crece con el tamaño del lugar y haría incomparables España, un municipio y un hexágono.
+8. **Censo 2021, desde su propia cartografía** (`census.py`). El INE publica el Censo por sección en forma de proporciones; el programa reconstruye las cantidades que hay detrás (personas de 16 años o más, activos, parados, viviendas) para poder sumarlas como el resto. Esas secciones son las 36.333 del 1 de enero de 2021 y no las de 2025: 338 de ellas (274.092 personas) ya no existen con el mismo código, así que se superponen aparte sobre los mismos hexágonos y celdas. Se colocan los 47.400.798 residentes del Censo. Cada municipio suma sus secciones de 2021 por código, y cada distrito recibe las secciones de 2021 según la superficie que cae dentro de su contorno de 2025, porque 170 de los 10.455 códigos de distrito cubren otro territorio cuatro años después. El INE oculta todos los indicadores de las secciones con menos de 100 habitantes (1.363 secciones, 76.354 personas); no se imputa nada, así que 1.357 municipios pequeños aparecen sin datos del Censo.
+9. **Elecciones generales** (`elections.py`, `votes.py`). El 29 de noviembre de 2026 se lee del informe de resultados provisionales del Ministerio del Interior, un PDF de 1.898 páginas con todos los municipios y los distritos de siete grandes ciudades. Nada se usa hasta que cuadra: en cada municipio, candidaturas + blancos + nulos = votantes; los municipios suman, lista a lista, las 52 páginas provinciales; y las provincias suman España. Las listas regionales se agrupan en nacionales como lo hace el Ministerio, y la agrupación reproduce las 48 líneas nacionales del informe. Los nombres se emparejan con los códigos del INE dentro de cada provincia; diez necesitan una regla (tildes, artículos) o un alias explícito, y el programa los anota todos. La Vansa i Fórnols (Lleida) no se escrutó y aparece sin datos. Los distritos de cada ciudad se emparejan por nombre con los distritos censales, y el censo electoral de cada par tiene que estar entre −20 % y +25 % del de 2023: pasan Madrid (21), Barcelona (10), Sevilla (11) y Bilbao (8); Málaga, València y Zaragoza se quedan por municipio. El 23 de julio de 2023 sale de los resultados definitivos por mesa, colocados por sección censal de 2023 como el Censo: se coloca el 99,86 % del censo electoral. Los porcentajes son sobre voto válido (candidaturas y blancos), como los calcula el Ministerio, y ninguno de los dos recuentos incluye el voto desde el extranjero. UPN-PP cuenta con el PP en 2026; al compararlo con 2023, UPN se suma al PP de 2023. Los mapas de ganadores colorean cada lugar por el partido más votado, más claro cuanto más ajustado el resultado y pleno a partir de 20 puntos de ventaja. Los colores de los partidos se comprobaron con un validador de daltonismo en cada par de partidos que se tocan más de diez veces en el mapa.
+10. **Pirámides de población** (`pyramid.py`). Vienen del Censo anual de población del INE (tabla 68535) a 1 de enero de 2026: los 8.132 municipios por sexo, grupos de edad de cinco años y nacionalidad, sin ningún dato oculto. Se escribe un archivo por provincia, que la aplicación descarga al elegir un municipio de esa provincia.
+11. **Cuentas correctas.** Cada indicador es el cociente de dos cantidades que se pueden sumar (personas, hogares, euros). El valor de un lugar es la suma de los numeradores entre la suma de los denominadores, nunca una media de medias. El peso de los salarios, las pensiones y las prestaciones en la renta se pondera por los euros de renta bruta, no por los habitantes. El Gini, la única medida que no se puede sumar, se muestra en los hexágonos como la media de sus secciones ponderada por población, y la aplicación lo dice.
+12. **Lo que falta nunca es cero.** Los datos que oculta el INE siguen ausentes. Una sección sin valor propio del Atlas de Renta toma el de su municipio (la página «Acerca de» cuenta cuántas); si también falta, el lugar aparece rayado como «sin datos».
+13. **Una sola escala de color en pantalla.** Cada nivel tiene su escala, del percentil 2 al 98. Cuando aparecen los niveles más finos, todo lo visible pasa a la escala del más fino, así que una sola leyenda sirve para toda la pantalla. Las rampas son de un solo azul, o rojo, gris y azul para los cambios.
+14. **Se descarga lo que se usa.** Los valores de cada grupo de indicadores están en su propio archivo y se descargan la primera vez que se usan: la primera vista pesa unos 2,2 MB, y abrir todas las capas e indicadores, unos 4,8 MB.
+15. **Bilingüe desde el principio.** Todo el texto visible está en `web/src/i18n.ts` y `about-text.ts`, y una prueba falla si el castellano y el inglés no tienen las mismas claves.
+
+### Fuentes y licencias
+
+| Datos | Quién los publica | Para qué | Licencia |
+|---|---|---|---|
+| Padrón municipal, tabla 29005 | INE | población, densidad, cambio | Reutilización citando «Fuente: INE» |
+| Atlas de Distribución de Renta de los Hogares, tablas 30824, 30825, 30829, 30832 y 37677 | INE | renta y sus fuentes, renta baja, Gini, edad, nacionalidad, hogares | Reutilización citando «Fuente: INE» |
+| Censo de Población y Viviendas 2021, indicadores por sección | INE | trabajo, estudios, lugar de nacimiento, sexo, estructura por edad, estado civil, hogares, vivienda | Reutilización citando «Fuente: INE» |
+| Censo anual de población, tabla 68535 | INE | pirámides, hombres por cada 100 mujeres de 20 a 39 años | Reutilización citando «Fuente: INE» |
+| Cartografía de secciones censales a 1 de enero de 2021, 2023 y 2025 | INE | todos los límites del mapa y la colocación del Censo y de 2023 | Reutilización citando «Fuente: INE» |
+| Informe de resultados provisionales del 29 de noviembre de 2026 (PDF) | Ministerio del Interior | elecciones 2026 | Reutilización citando «Fuente: Ministerio del Interior» |
+| Resultados al Congreso por mesa del 23 de julio de 2023 (`02202307_MESA.zip`) | Ministerio del Interior | elecciones 2023 | Reutilización citando «Fuente: Ministerio del Interior» |
+| Copernicus DEM GLO-90 (edición de 2021) | ESA / Copernicus | altitud y pendiente | © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, proporcionado bajo COPERNICUS por la Unión Europea y la ESA |
+| Límites administrativos de nivel 9 | OpenStreetMap | nombres de los distritos | ODbL 1.0, © colaboradores de OpenStreetMap |
+| Teselas de relieve (en el navegador) | Mapterhorn | sombreado del relieve | fuentes abiertas, ver [mapterhorn.com/attribution](https://mapterhorn.com/attribution) |
+| Mapa base (en el navegador) | OpenFreeMap | tierra, agua, topónimos | © OpenMapTiles, © colaboradores de OpenStreetMap |
+
+### Cómo ejecutarlo
+
+Hace falta Node 20 o posterior y [uv](https://docs.astral.sh/uv/).
+
+```bash
+cd web && npm install && npm run dev        # http://localhost:5173
+```
+
+Los datos ya construidos están en `web/public/data/`, así que la web funciona sin el programa de datos. Para volver a construirlos:
+
+```bash
+cd pipeline && uv run python -m spainciv.build
+```
+
+La primera vez descarga unos 3 GB del INE y 330 MB de teselas de altitud en `~/.cache/spainciv`; después tarda alrededor de minuto y medio. Los dos archivos del Ministerio del Interior hay que bajarlos una vez a mano, porque sus webs no admiten descargas automáticas; el programa dice dónde ponerlos.
+
+### Cómo citar
+
+Cada versión queda archivada en Zenodo. El DOI [10.5281/zenodo.24702253](https://doi.org/10.5281/zenodo.24702253) apunta siempre a la última; la versión 1.0.0 tiene el suyo, [10.5281/zenodo.24718393](https://doi.org/10.5281/zenodo.24718393).
+
+> Fresco Benaim, J. (2026). *Hexpaña: España en un mapa hexagonal de igual superficie con datos públicos* (versión 1.0.0) [software]. Zenodo. https://doi.org/10.5281/zenodo.24702253
+
+### Cómo se hizo
+
+Hexpaña se diseñó y se construyó con [Claude Code](https://claude.com/claude-code) y **Claude Opus 5.5 Extra** (Anthropic), a partir de un [estudio de viabilidad](docs/research/2026-11-30-feasibility-handover.md) sin una línea de código. Las decisiones de diseño están en `docs/superpowers/specs/`.
+
+La primera versión se hizo en una sola sesión el 30 de noviembre de 2026: **1 h 23 min 53 s** desde el inicio de la sesión hasta la primera versión lista (40 min 30 s desde la luz verde). La segunda llegó esa misma tarde, con la ficha centrada en el lugar, los hexágonos urbanos, los distritos, el relieve, Ceuta y Melilla en el mapa principal y la publicación en la web. El 1 de diciembre, con Claude Fable 5.2, se sumaron los indicadores del Censo 2021 y las fuentes de la renta. Ese mismo día, con Claude Opus 5.5, llegaron las elecciones de 2023 y 2026 con sus mapas de ganadores y de cambio, la descarga por grupos, nueve indicadores demográficos más, las pirámides de población, la búsqueda de distritos y el aviso para móviles: la versión 1.0.0.
+
+### Limitaciones
+
+- El valor de un hexágono es un reparto calculado, no una medición: supone que la gente se reparte por igual dentro de cada sección censal.
+- Los años no coinciden: la población es de 2025; la renta y la demografía, de 2024; el trabajo, los estudios y la vivienda, del Censo a 1 de enero de 2021, en plena pandemia; las pirámides y la proporción de hombres jóvenes, de 2026; las elecciones, de 2023 y 2026. Quince municipios creados después de 2015 no tienen cambio de población.
+- Los indicadores del Censo no tienen datos en 1.357 municipios pequeños: el INE oculta las secciones de menos de 100 habitantes y no se imputa nada.
+- «Viviendas secundarias y vacías» no distingue unas de otras: el archivo por sección solo separa las viviendas principales del resto.
+- Las pensiones y las prestaciones por desempleo como parte de la renta no tienen datos en el País Vasco.
+- La «población con renta baja» sale de datos tributarios; no equivale a la tasa oficial de riesgo de pobreza.
+- «Población extranjera» mide la nacionalidad (2024); «Nacidos en el extranjero», el lugar de nacimiento (2021).
+- Los resultados de 2026 son el recuento provisional; el oficial es el que proclaman las juntas electorales. Existen por municipio, y por distrito solo en Madrid, Barcelona, Sevilla y Bilbao; en el resto, todos los hexágonos de una ciudad muestran el resultado de la ciudad.
+- UPN-PP cuenta con el PP en 2026; al compararlo con 2023, UPN se suma al PP de 2023. Sumar (2023) y el Frente Amplio (2026) no se comparan.
+- Los hombres por cada 100 mujeres de 20 a 39 años oscilan mucho en pueblos con pocos jóvenes; conviene leerlo junto a la población.
+- El modelo Copernicus es de superficie: en ciudades y bosques incluye edificios y árboles.
+- Los nombres de distrito cubren 133 de los 3.392 distritos. El resto va numerado, como lo publica el INE, y se encuentra en el buscador por ciudad y número.
+- La aplicación solo tiene modo claro.
 
 ## Licence
 
