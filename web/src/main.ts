@@ -169,7 +169,8 @@ async function boot(): Promise<void> {
 
   function syncUrl(): void {
     const q = writeState({ lang: state.lang, lens: state.lens, place: state.sel?.key, view: state.view === "auto" ? undefined : state.view });
-    history.replaceState(history.state, "", `${q ? "?" + q : location.pathname}${location.hash}`);
+    // Absolute path: on /en the page has <base href="/">, and a bare "?…" would resolve to the root page.
+    history.replaceState(history.state, "", `${location.pathname}${q ? "?" + q : ""}${location.hash}`);
   }
 
   // --- actions -------------------------------------------------------------------

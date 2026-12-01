@@ -10,10 +10,8 @@ services:
       - key: NODE_VERSION
         value: "22"
     routes:
-      # English page (same app, English link previews and default language)
-      - type: redirect
-        source: /en/
-        destination: /en
+      # English page (same app, English link previews and default language). Render ignores the trailing
+      # slash when matching, so this serves /en and /en/ alike; en.html resolves its files from the root.
       - type: rewrite
         source: /en
         destination: /en.html
