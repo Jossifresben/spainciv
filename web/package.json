@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/en-page.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/postbuild.mjs",
     "og": "scripts/og/render.sh",
     "preview": "vite preview",
     "test": "vitest run"

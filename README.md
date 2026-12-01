@@ -124,7 +124,7 @@ render.yaml                  Render static-site Blueprint (the live deployment)
 
 ## Deployment
 
-The live site is a static site on [Render](https://render.com), defined in `render.yaml`. It redeploys on every push to `main`. `/` is the Spanish page and `/en` the English one (`en.html`, generated at build time by `web/scripts/en-page.mjs`), each with its own link-preview metadata and 1200×630 share image (`web/public/og-es.png`, `og-en.png`, rendered by `npm run og` from `web/scripts/og/`). The map data is served as compressed JSON: a full visit transfers about 4.4 MB. `netlify.toml` is kept as an alternative.
+The live site is a static site on [Render](https://render.com), defined in `render.yaml`. It redeploys on every push to `main`. `/` is the Spanish page and `/en` the English one (`en.html`, generated at build time by `web/scripts/postbuild.mjs`), each with its own link-preview metadata and 1200×630 share image (`web/public/og-es.png`, `og-en.png`, rendered by `npm run og` from `web/scripts/og/`). At build time each image gets a content fingerprint in its file name (`og-es-<hash>.png`), so a changed image always has a new URL and link-preview caches such as WhatsApp's fetch it afresh. The map data is served as compressed JSON: a full visit transfers about 4.4 MB. `netlify.toml` is kept as an alternative.
 
 ## How to cite
 
