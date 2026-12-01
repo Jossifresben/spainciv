@@ -24,6 +24,8 @@ It works at four levels of detail, and you move between them by zooming:
 
 ![Madrid: net income per person in 1 km² hexagons, with district borders and names](docs/img/madrid-income-districts.jpg)
 
+![The 2026 general election: the winning party in each hexagon, paler where the result was close, with the party legend and Spain's population pyramid](docs/img/winner-2026.jpg)
+
 > **Credit.** The idea of drawing a country as a hex mosaic built only from public data comes from Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/), which did it for the United States. Hexpaña is an **independent design and implementation**: it uses no code, graphics or data from usaciv, and its look, indicators and method are designed for Spain.
 
 ---
@@ -52,20 +54,21 @@ It works at four levels of detail, and you move between them by zooming:
 
 In the app you can:
 - **pick a lens** from the selector above the map;
-- **read the legend on the map.** It is a histogram of places that marks Spain's average and the place you selected. Hover a bar to highlight the places in that range;
+- **read the legend on the map.** It is a histogram of places that marks Spain's average and the place you selected; hover a bar to highlight the places in that range. On the winner maps it is the list of parties with how many places each won; hover a party to highlight them;
 - **click any place.** The panel shows its value, how it compares with Spain and its rank, then a profile of every indicator as a dot against Spain's tick. Click a row to switch lens. Municipalities (and Spain) also show their population pyramid;
-- **search** for any municipality or census district: by name (Chamberí, Triana), or by city and number for unnamed ones (Málaga distrito 3);
+- **search** for any municipality or census district: by name (Chamberí, Triana), by city and name, or by city and number for unnamed ones (Málaga distrito 3). Search ignores accents, so `caceres`, `coruna`, `alacant` and `chamberi` all work;
 - **switch views:** *Auto* (all four levels), *Hexagons* (big and city hexagons) or *Municipalities* (municipalities and districts);
-- **search** municipalities and named districts. Search ignores accents, so `caceres`, `coruna`, `alacant` and `chamberi` all work;
 - **share the URL.** It carries the lens, place, view, language and map position;
-- **turn the relief shading** on or off.
+- **turn the relief shading** on or off;
+- **use it on a phone.** The map takes the screen and the panel becomes a sheet you pull up. On the first visit, a notice suggests a computer for the full experience.
 
 ## How it works
 
 ```
-INE CSVs + census sections ─┐
-Copernicus elevation tiles ─┼─► fetch (sha256 manifest) ─► parse ─► equal-area grids ─► section × cell overlay
-OpenStreetMap districts ────┘        ─► allocate additive terms ─► GeoJSON/JSON ─► static web app (MapLibre)
+INE CSVs + census sections ───┐
+Interior Ministry results ────┤
+Copernicus elevation tiles ───┼─► fetch (sha256 manifest) ─► parse + check ─► equal-area grids ─► section × cell overlay
+OpenStreetMap districts ──────┘   ─► allocate additive terms ─► shapes + per-group values (JSON) ─► static web app (MapLibre)
 ```
 
 1. **Sources with provenance.** `pipeline/src/spainciv/sources.py` registers every input. Each download is cached outside the repository. Its URL, date, size and SHA-256 are recorded in `pipeline/manifest.json`, which the app's About page shows.
@@ -151,7 +154,7 @@ web/                         static site (Vite + TypeScript + MapLibre GL, no UI
                              pyramid/{province}.json population pyramids, loaded on selection
   tests/                     Vitest unit tests
 docs/
-  superpowers/specs/         design specs (v1, v2)
+  superpowers/specs/         design specs and the decisions taken in each round
   superpowers/plans/         implementation plans
   research/                  the original feasibility research
 render.yaml                  Render static-site Blueprint (the live deployment)
@@ -159,7 +162,7 @@ render.yaml                  Render static-site Blueprint (the live deployment)
 
 ## Deployment
 
-The live site is a static site on [Render](https://render.com), defined in `render.yaml`. It redeploys on every push to `main`. `/` is the Spanish page and `/en` the English one (`en.html`, generated at build time by `web/scripts/postbuild.mjs`), each with its own link-preview metadata and 1200×630 share image (`web/public/og-es.png`, `og-en.png`, rendered by `npm run og` from `web/scripts/og/`). At build time each image gets a content fingerprint in its file name (`og-es-<hash>.png`), so a changed image always has a new URL and link-preview caches such as WhatsApp's fetch it afresh. The map data is served as compressed JSON: a full visit transfers about 4.4 MB. `netlify.toml` is kept as an alternative.
+The live site is a static site on [Render](https://render.com), defined in `render.yaml`. It redeploys on every push to `main`. `/` is the Spanish page and `/en` the English one (`en.html`, generated at build time by `web/scripts/postbuild.mjs`), each with its own link-preview metadata and 1200×630 share image (`web/public/og-es.png`, `og-en.png`, rendered by `npm run og` from `web/scripts/og/`). At build time each image gets a content fingerprint in its file name (`og-es-<hash>.png`), so a changed image always has a new URL and link-preview caches such as WhatsApp's fetch it afresh. The map data is served as compressed JSON, and each group of lenses loads only when it is used: the first view transfers about 2.2 MB, and opening every layer and lens about 4.8 MB. `netlify.toml` is kept as an alternative.
 
 ## How to cite
 
@@ -195,12 +198,19 @@ The second version was built the same evening:
 - Ceuta and Melilla on the main map;
 - the deployment.
 
-The third round, on 1 December 2026, added the Census 2021 lenses (work, education, housing, place of birth) and the income-source and low-income lenses. It was built with Claude Fable 5.2. The same day, the general elections of 2023 and 2026 and the change between them were added with Claude Opus 5.5.
+The third round, on 1 December 2026, added the Census 2021 lenses (work, education, housing, place of birth) and the income-source and low-income lenses. It was built with Claude Fable 5.2. The same day, with Claude Opus 5.5:
+- the general elections of 2023 and 2026, the winner maps and the change between them;
+- lens values that load one group at a time;
+- nine more demographic lenses and a population pyramid for every municipality;
+- search across all 3,392 census districts;
+- a one-time notice on phones.
+
+That became version 1.0.0.
 
 ## Known limitations
 
 - A hexagon's value is a computed allocation, which assumes people are spread evenly within each census section. It is not a measurement.
-- Years differ: population is from 2025; income and demographics from 2024; work, education and housing from the Census at 1 January 2021, in the middle of the pandemic. 15 municipalities created after 2015 have no population change.
+- Years differ: population is from 2025; income and demographics from 2024; work, education and housing from the Census at 1 January 2021, in the middle of the pandemic; pyramids and the young-men ratio from 2026; elections from 2023 and 2026. 15 municipalities created after 2015 have no population change.
 - The census lenses have no data for 1,357 small municipalities: INE hides sections under 100 residents, and nothing is imputed.
 - "Second and empty homes" cannot tell the two apart: the section file only separates main homes from the rest.
 - Pensions and unemployment benefits as a share of income have no data for the Basque Country.
@@ -209,7 +219,8 @@ The third round, on 1 December 2026, added the Census 2021 lenses (work, educati
 - The 2026 election results are the provisional count; the official result is the one the electoral boards proclaim. They exist per municipality, and per district only in Madrid, Barcelona, Sevilla and Bilbao; elsewhere a city's hexagons all show the city's result.
 - UPN-PP counts with the PP in 2026; compared with 2023, UPN is added to 2023's PP. Sumar (2023) and Frente Amplio (2026) are not compared.
 - The Copernicus DEM is a surface model: in cities and forests it includes buildings and trees.
-- District names cover 133 of 3,392 districts. The rest are numbered, as INE publishes them.
+- District names cover 133 of 3,392 districts. The rest are numbered, as INE publishes them, and are found in the search by city and number.
+- Men per 100 women aged 20–39 swings widely in villages with a handful of young people; read it alongside the population.
 - The app is light mode only.
 
 ## En español
@@ -219,6 +230,8 @@ Hexpaña es un mapa interactivo y bilingüe para explorar España con datos púb
 - los 8.132 municipios, con sus cifras oficiales;
 - los distritos censales de las ciudades (Arganzuela, Chamberí, Gràcia, Triana…), con sus cifras oficiales y su puesto en la ciudad;
 - hexágonos de 1 km² en las grandes ciudades.
+
+Al elegir un municipio aparece su pirámide de población (1 de enero de 2026). Los mapas electorales colorean cada lugar por el partido más votado, más claro cuanto más ajustado el resultado, y el buscador encuentra cualquier municipio o distrito.
 
 Todos los valores se calculan con código reproducible desde las 36.554 secciones censales del INE. Además:
 - cada fuente queda registrada con su huella SHA-256;
