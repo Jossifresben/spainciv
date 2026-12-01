@@ -1,4 +1,4 @@
-import { esc, type Ctx } from "./context";
+import { districtName, esc, type Ctx } from "./context";
 import { formatNumber, formatValue } from "./format";
 import { t } from "./i18n";
 import { groupLenses } from "./profile";
@@ -59,7 +59,7 @@ export function setupSearch(input: HTMLInputElement, list: HTMLUListElement, ctx
     const lang = getLang();
     list.innerHTML = results.length
       ? results.map((p, i) => `<li role="option" id="opt-${i}" aria-selected="${i === idx}" data-code="${p.code}">
-          <span>${esc(p.name)}</span><span class="muted">${esc(p.parent ? (ctx.placeByCode.get(p.parent)?.name ?? "") : (ctx.placesFile.provinces[p.prov] ?? ""))}</span></li>`).join("")
+          <span>${esc(p.parent ? districtName(ctx, p.code, lang) : p.name)}</span><span class="muted">${esc(p.parent ? (ctx.districtRows.get(p.code)?.[1] ? (ctx.placeByCode.get(p.parent)?.name ?? "") : t("search.district", lang)) : (ctx.placesFile.provinces[p.prov] ?? ""))}</span></li>`).join("")
       : `<li class="muted">${esc(t("search.none", lang))}</li>`;
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");

@@ -187,7 +187,7 @@ export function renderProfile(el: HTMLElement, ctx: Ctx, sel: Selection | null, 
         l.scale === "categorical" && r.value !== null ? `<i class="party-chip" style="background:${valueColor(s.props, l, l.domain[kind])}"></i>` : ""}</span></td>`;
       return `<tr class="${l.id === lens.id ? "on" : ""}" data-lens="${l.id}" tabindex="0">
         <th scope="row">${esc(t(`lens.${l.id}.label` as never, lang))}</th>
-        <td class="num">${esc(formatValue(r.value, l, lang))}</td>${strip}</tr>`;
+        <td class="num">${r.pending ? "…" : esc(formatValue(r.value, l, lang))}</td>${strip}</tr>`;
     }).join("")}</tbody></table>`).join("");
   el.innerHTML = `<h3>${esc(t("profile.title", lang))}</h3>${key}${groups}
     ${s?.kind === "hex" || s?.kind === "city" ? `<p class="card-note">${esc(t("card.hexNote", lang))}</p>` : ""}

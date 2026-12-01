@@ -26,6 +26,7 @@ describe("string tables", () => {
       "unempben", "unemployment", "employment", "tertiary", "hhsize", "single", "nonmain", "renting", "elevation", "slope",
       "win26", "turnout26", "pp26", "psoe26", "vox26", "fa26", "win23", "turnout23", "pp23", "psoe23", "vox23", "sumar23",
       "flip", "dturnout", "dpp", "dpsoe", "dvox",
+      "women", "dependency", "ageing", "masc", "students", "retired", "bighh", "divorced", "widowed",
     ];
     for (const id of ids) {
       expect(t(`lens.${id}.label` as never, "es")).not.toMatch(/^lens\./);

@@ -13,6 +13,7 @@ const UNITS: Record<string, Record<Lang, (n: string) => string>> = {
   people: { es: (n) => `${n} personas`, en: (n) => `${n} people` },
   index: { es: (n) => n, en: (n) => n },
   pts: { es: (n) => `${n} p. p.`, en: (n) => `${n} pts` },
+  per100: { es: (n) => `${n} por cada 100`, en: (n) => `${n} per 100` },
 };
 
 /** Party names for the winner lenses (the same in both languages). */

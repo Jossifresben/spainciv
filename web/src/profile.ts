@@ -16,6 +16,8 @@ export interface ProfileRow {
   dot: number | null;
   /** Spain's position on the same scale */
   tick: number | null;
+  /** the place's value for this lens has not loaded yet (its group arrives later) */
+  pending: boolean;
 }
 
 /** One row per lens for a place (props) or for Spain (props = null), on that layer's colour domain. */
@@ -29,6 +31,7 @@ export function profileRows(lenses: Lens[], props: Props | null, kind: Kind): Pr
       value,
       dot: props ? scaleT(value, lens, domain) : null,
       tick: scaleT(lens.national, lens, domain),
+      pending: props !== null && !(lens.id in props),
     };
   });
 }

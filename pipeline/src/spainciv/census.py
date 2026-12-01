@@ -44,7 +44,16 @@ def census_terms(c: pd.DataFrame) -> pd.DataFrame:
     """Additive terms per section: DataFrame[sec, lens, num, den]."""
     adults = c.t1_1 * (c.t4_2 + c.t4_3)  # people aged 16 and over
     active = adults * c.t12_1
+    young, working, old = c.t1_1 * c.t4_1, c.t1_1 * c.t4_2, c.t1_1 * c.t4_3  # under 16, 16-64, 65 and over
     terms = {
+        "women": (c.t2_1 * c.t1_1, c.t1_1),
+        "dependency": (young + old, working),
+        "ageing": (old, young),
+        "students": (c.t16_1 * adults, adults),
+        "retired": (c.t14_1 * adults, adults),
+        "bighh": (c.t22_5, c.t21_1),
+        "divorced": (c.t17_5 * c.t1_1, c.t1_1),
+        "widowed": (c.t17_3 * c.t1_1, c.t1_1),
         "bornabroad": (c.t6_1 * c.t1_1, c.t1_1),
         "unemployment": (c.t10_1 * active, active),
         "employment": (c.t11_1 * adults, adults),

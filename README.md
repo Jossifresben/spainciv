@@ -35,13 +35,15 @@ It works at four levels of detail, and you move between them by zooming:
 | People | Population density | INE municipal register (table 29005) + census-section boundaries | 2025 | municipality |
 | People | Population change 2015–2025 | INE municipal register (29005) | 2015→2025 | municipality |
 | People | Average age · Aged 65+ · Under 18 · Foreign nationals | INE Household Income Distribution Atlas, demographics (30832) | 2024 | census section |
-| People | Born abroad | INE Census 2021, indicators per census section | 2021 | census section |
+| People | Born abroad · Women · Dependency ratio · Ageing index | INE Census 2021, indicators per census section | 2021 | census section |
+| People | Men per 100 women aged 20–39 | INE Annual Population Census (68535) | 2026 | municipality |
 | Economy | Net income per person | INE Income Atlas (30824) | 2024 | census section |
 | Economy | Inequality (Gini) | INE Income Atlas (37677) | 2024 | census section |
 | Economy | Low-income population (below 60% of Spain's median) | INE Income Atlas (30829) | 2024 | census section |
 | Economy | Wages · Pensions · Unemployment benefits, each as a share of income | INE Income Atlas (30825, weighted with 30824) | 2024 | census section |
-| Work and education | Unemployment rate · Employment rate · Higher education | INE Census 2021, indicators per census section | 2021 | census section |
+| Work and education | Unemployment rate · Employment rate · Higher education · Students · Retired | INE Census 2021, indicators per census section | 2021 | census section |
 | Households | Household size · Single-person households | INE Income Atlas, demographics (30832) | 2024 | census section |
+| Households | Households of 5 or more · Separated or divorced · Widowed | INE Census 2021, indicators per census section | 2021 | census section |
 | Housing | Second and empty homes · Rented homes | INE Census 2021, indicators per census section | 2021 | census section |
 | Election 2026 | Winner (shaded by margin) · Turnout · PP · PSOE · Vox · Frente Amplio | Interior Ministry, provisional results report (29 November 2026) | 2026 | municipality; district in Madrid, Barcelona, Sevilla, Bilbao |
 | Election 2023 | Winner (shaded by margin) · Turnout · PP · PSOE · Vox · Sumar | Interior Ministry, final results per polling station (23 July 2023) | 2023 | census section |
@@ -51,7 +53,8 @@ It works at four levels of detail, and you move between them by zooming:
 In the app you can:
 - **pick a lens** from the selector above the map;
 - **read the legend on the map.** It is a histogram of places that marks Spain's average and the place you selected. Hover a bar to highlight the places in that range;
-- **click any place.** The panel shows its value, how it compares with Spain and its rank, then a profile of every indicator as a dot against Spain's tick. Click a row to switch lens;
+- **click any place.** The panel shows its value, how it compares with Spain and its rank, then a profile of every indicator as a dot against Spain's tick. Click a row to switch lens. Municipalities (and Spain) also show their population pyramid;
+- **search** for any municipality or census district: by name (Chamberí, Triana), or by city and number for unnamed ones (Málaga distrito 3);
 - **switch views:** *Auto* (all four levels), *Hexagons* (big and city hexagons) or *Municipalities* (municipalities and districts);
 - **search** municipalities and named districts. Search ignores accents, so `caceres`, `coruna`, `alacant` and `chamberi` all work;
 - **share the URL.** It carries the lens, place, view, language and map position;
@@ -100,7 +103,8 @@ OpenStreetMap districts ────┘        ─► allocate additive terms �
 |---|---|---|---|
 | Municipal register, table 29005 | INE | population, density, change | Reuse with attribution ("Fuente: INE") |
 | Household Income Distribution Atlas, tables 30824, 30825, 30829, 30832, 37677 | INE | income and its sources, low income, Gini, age, nationality, households (sections, districts, municipalities) | Reuse with attribution ("Fuente: INE") |
-| Population and Housing Census 2021, indicators per census section | INE | unemployment, employment, education, place of birth, housing | Reuse with attribution ("Fuente: INE") |
+| Population and Housing Census 2021, indicators per census section | INE | unemployment, employment, education, place of birth, sex, age structure, marital status, households, housing | Reuse with attribution ("Fuente: INE") |
+| Annual Population Census, table 68535 (sex, five-year age, nationality, per municipality) | INE | population pyramids, men per 100 women aged 20–39 | Reuse with attribution ("Fuente: INE") |
 | Census-section boundaries, 1 Jan 2025 | INE | every boundary on the map | Reuse with attribution ("Fuente: INE") |
 | Census-section boundaries, 1 Jan 2021 | INE | placing the Census 2021 sections on the map | Reuse with attribution ("Fuente: INE") |
 | Census-section boundaries, 1 Jan 2023 | INE | placing the 2023 election sections on the map | Reuse with attribution ("Fuente: INE") |
@@ -136,13 +140,15 @@ cd web && npm test                          # 40 tests
 
 ```
 pipeline/                    Python data pipeline (uv)
-  src/spainciv/              sources, fetch, ine, hexgrid, geometry, allocate, cities, census, elections, votes, osm, dem, lenses, export, build
+  src/spainciv/              sources, fetch, ine, hexgrid, geometry, allocate, cities, census, elections, votes, pyramid, osm, dem, lenses, export, build
   tests/                     unit tests + checks on the real built data (-m data)
   manifest.json              provenance of every input (URL, date, size, SHA-256)
   dem_tiles.json             the 98 elevation tiles and their hashes
 web/                         static site (Vite + TypeScript + MapLibre GL, no UI framework)
   src/                       map, panel, legend, card, profile, search, framing, i18n, about…
-  public/data/               built data (committed, so deploys need no pipeline)
+  public/data/               built data (committed, so deploys need no pipeline): shapes per layer;
+                             v/{group}-{layer}.json lens values, loaded only when a group is used;
+                             pyramid/{province}.json population pyramids, loaded on selection
   tests/                     Vitest unit tests
 docs/
   superpowers/specs/         design specs (v1, v2)

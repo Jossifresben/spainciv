@@ -18,14 +18,26 @@ def meta():
     return json.loads((DATA / "meta.json").read_text())
 
 
+def load(name: str, kind: str) -> list[dict]:
+    """A layer's features with every lens group's values merged in, as the app does."""
+    feats = json.loads((DATA / name).read_text())["features"]
+    for f in sorted((DATA / "v").glob(f"*-{kind}.json")):
+        g = json.loads(f.read_text())
+        assert g["n"] == len(feats), f.name
+        for col, vals in g["values"].items():
+            for feat, v in zip(feats, vals):
+                feat["properties"][col] = v
+    return feats
+
+
 @pytest.fixture(scope="module")
 def hexes():
-    return json.loads((DATA / "hexes.geojson").read_text())["features"]
+    return load("hexes.geojson", "hex")
 
 
 @pytest.fixture(scope="module")
 def muns():
-    return json.loads((DATA / "municipalities.geojson").read_text())["features"]
+    return load("municipalities.geojson", "mun")
 
 
 def test_hex_population_conserved(meta, hexes):
@@ -89,7 +101,7 @@ def test_canary_hexes_in_own_frame(hexes):
 
 @pytest.fixture(scope="module")
 def cities():
-    return json.loads((DATA / "cities.geojson").read_text())["features"]
+    return load("cities.geojson", "city")
 
 
 def test_city_cells_conserve_their_split_hexagons(meta, hexes, cities):
@@ -128,7 +140,7 @@ def test_terrain_lenses_are_plausible(meta, muns):
 
 @pytest.fixture(scope="module")
 def districts():
-    return json.loads((DATA / "districts.geojson").read_text())["features"]
+    return load("districts.geojson", "dis")
 
 
 def test_madrid_districts_are_named_from_osm(districts):
@@ -166,7 +178,7 @@ def test_census_people_are_all_placed(meta):
 
 def test_new_lenses_are_plausible(meta):
     lenses = {l["id"]: l for l in meta["lenses"]}
-    assert len(lenses) == 39
+    assert len(lenses) == 48
     assert 12 <= lenses["unemployment"]["national"] <= 20  # Census at 1 January 2021
     assert 25 <= lenses["tertiary"]["national"] <= 40
     assert 25 <= lenses["nonmain"]["national"] <= 35  # about 3 in 10 dwellings are not a main home
@@ -239,3 +251,33 @@ def test_winners_and_flips_are_consistent(muns, districts, hexes, cities):
 def test_la_vansa_was_not_counted(muns):
     p = next(f["properties"] for f in muns if f["properties"]["c"] == "25909")
     assert p["win26"] is None and p["turnout26"] is None  # no data, never zero
+
+
+def test_every_group_file_matches_its_layer(meta):
+    groups = {l["group"] for l in meta["lenses"]}
+    for kind, name in (("hex", "hexes.geojson"), ("mun", "municipalities.geojson"), ("dis", "districts.geojson"), ("city", "cities.geojson")):
+        n = len(json.loads((DATA / name).read_text())["features"])
+        for g in groups:
+            f = json.loads((DATA / "v" / f"{g}-{kind}.json").read_text())
+            assert f["n"] == n and all(len(v) == n for v in f["values"].values()), (g, kind)
+    base = json.loads((DATA / "hexes.geojson").read_text())["features"][0]["properties"]
+    assert "density" not in base  # lens values live only in the group files
+
+
+def test_new_census_lenses_are_plausible(meta, muns):
+    n = {l["id"]: l["national"] for l in meta["lenses"]}
+    assert 50 < n["women"] < 52
+    assert 45 < n["dependency"] < 60 and 100 < n["ageing"] < 160  # about 1.3 people over 64 per child under 16 in 2021
+    assert 5 < n["students"] < 15 and 15 < n["retired"] < 30
+    m = {f["properties"]["c"]: f["properties"] for f in muns}
+    assert m["28079"]["women"] > 52  # cities have more women; ageing villages more men
+
+
+def test_pyramids_cover_every_municipality(meta, muns):
+    py = meta["pyramid"]
+    assert py["municipalities"] == meta["totals"]["municipalities"] and len(py["spain"]) == 84
+    assert 49_000_000 < sum(py["spain"]) < 50_500_000  # 49.6 million on 1 January 2026
+    madrid = json.loads((DATA / "pyramid" / "28.json").read_text())["m"]["28079"]
+    assert 3_300_000 < sum(madrid) < 3_600_000
+    m = {f["properties"]["c"]: f["properties"] for f in muns}
+    assert 95 < m["28079"]["masc"] < 105 and any((p["masc"] or 0) > 150 for p in m.values())  # cities balanced; some villages far from it

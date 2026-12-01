@@ -51,6 +51,11 @@ SOURCES: dict[str, Source] = {
             "Household Income Distribution Atlas: Gini index and P80/P20 ratio",
         ),
         _ine_table(
+            "ine_censo_anual_68535", 68535,
+            "Censo anual de población: población por sexo, edad (grupos quinquenales) y nacionalidad, por municipios",
+            "Annual Population Census: population by sex, age (five-year groups) and nationality, by municipality",
+        ),
+        _ine_table(
             "ine_adrh_fuentes_30825", 30825,
             "Atlas de Distribución de Renta de los Hogares: distribución por fuente de ingresos",
             "Household Income Distribution Atlas: income by source",

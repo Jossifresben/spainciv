@@ -18,10 +18,13 @@ HEADER = (
 
 
 def row(dist, secc, pop, *, a16_64=0.6, a65=0.2, born=0.1, tert=0.25, unemp=0.25, emp=0.375, act=0.5,
-        homes=500, main=400, owned=300, rented=80, other=20):
-    cells = dict(ccaa="16", cpro="01", cmun="001", dist=dist, secc=secc, t1_1=pop, t4_2=a16_64, t4_3=a65, t6_1=born,
-                 t9_1=tert, t10_1=unemp, t11_1=emp, t12_1=act, t18_1=homes, t19_1=main, t19_2=homes - main,
-                 t20_1=owned, t20_2=rented, t20_3=other)
+        homes=500, main=400, owned=300, rented=80, other=20, women=0.52, student=0.1, retired=0.2,
+        widowed=0.07, divorced=0.05, hh=400, hh5=40):
+    cells = dict(ccaa="16", cpro="01", cmun="001", dist=dist, secc=secc, t1_1=pop, t2_1=women, t2_2=1 - women,
+                 t4_1=1 - a16_64 - a65, t4_2=a16_64, t4_3=a65, t6_1=born,
+                 t9_1=tert, t10_1=unemp, t11_1=emp, t12_1=act, t14_1=retired, t16_1=student, t17_3=widowed, t17_5=divorced,
+                 t18_1=homes, t19_1=main, t19_2=homes - main,
+                 t20_1=owned, t20_2=rented, t20_3=other, t21_1=hh, t22_5=hh5)
     return ",".join(str(cells.get(c, 0)) for c in HEADER.split(","))
 
 
@@ -57,6 +60,14 @@ def test_terms_rebuild_the_counts_behind_the_fractions(tmp_path):
     assert (terms.loc["bornabroad", "num"], terms.loc["bornabroad", "den"]) == pytest.approx((100, 1000))
     assert (terms.loc["nonmain", "num"], terms.loc["nonmain", "den"]) == pytest.approx((100, 500))
     assert (terms.loc["renting", "num"], terms.loc["renting", "den"]) == pytest.approx((80, 400))
+    # 200 under 16, 600 aged 16-64, 200 aged 65+
+    assert (terms.loc["dependency", "num"], terms.loc["dependency", "den"]) == pytest.approx((400, 600))
+    assert (terms.loc["ageing", "num"], terms.loc["ageing", "den"]) == pytest.approx((200, 200))
+    assert (terms.loc["women", "num"], terms.loc["women", "den"]) == pytest.approx((520, 1000))
+    assert (terms.loc["retired", "num"], terms.loc["retired", "den"]) == pytest.approx((160, 800))
+    assert (terms.loc["students", "num"], terms.loc["students", "den"]) == pytest.approx((80, 800))
+    assert (terms.loc["bighh", "num"], terms.loc["bighh", "den"]) == pytest.approx((40, 400))
+    assert (terms.loc["widowed", "num"], terms.loc["divorced", "num"]) == pytest.approx((70, 50))
     assert set(terms.index) == {l.id for l in CENSUS_LENSES}
 
 

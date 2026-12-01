@@ -60,3 +60,11 @@ describe("legend label anchoring", () => {
     expect(anchorAt(300, 4)).toBe("middle");
   });
 });
+
+describe("profile rows before a lens group loads", () => {
+  it("marks values not loaded yet as pending, and loaded nulls as missing", () => {
+    const rows = profileRows([mk("a", "people"), mk("b", "land")], { a: null }, "hex");
+    expect(rows.map((r) => r.pending)).toEqual([false, true]);
+    expect(profileRows([mk("a", "people")], null, "hex")[0].pending).toBe(false);  // Spain: national values are always there
+  });
+});

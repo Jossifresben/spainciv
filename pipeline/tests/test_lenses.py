@@ -150,11 +150,12 @@ def test_low_income_share_is_weighted_by_people():
 
 def test_every_lens_is_defined_once_with_sources():
     ids = [l.id for l in LENSES]
-    assert len(ids) == len(set(ids)) == 39
+    assert len(ids) == len(set(ids)) == 48
     assert all(l.sources for l in LENSES)
     assert {l.group for l in LENSES} == {"people", "economy", "work", "households", "housing", "vote26", "vote23", "swing", "land"}
     assert {l.id for l in LENSES if l.scale == "categorical"} == {"win26", "win23", "flip"}
     assert {l.id for l in LENSES if l.year == 2021 and l.level == "sec"} == {
-        "unemployment", "employment", "tertiary", "bornabroad", "nonmain", "renting"}
+        "unemployment", "employment", "tertiary", "bornabroad", "nonmain", "renting",
+        "women", "dependency", "ageing", "students", "retired", "bighh", "divorced", "widowed"}
     assert {l.id for l in LENSES if l.level == "dem"} == {"elevation", "slope"}
     assert math.isclose(next(l for l in LENSES if l.id == "change").factor, 100.0)

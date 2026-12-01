@@ -147,6 +147,11 @@ export class AtlasMap {
     m.addLayer(selLayer("hex-sel", "hexes"), before);
   }
 
+  /** New lens values were merged into a layer's features: hand the source its data again. */
+  refreshData(kind: Kind, data: FC): void {
+    (this.map.getSource(SOURCE[kind]) as { setData?: (d: FC) => void } | undefined)?.setData?.(data);
+  }
+
   /** Adds the municipality layers once their (heavier) file has loaded. */
   setMunicipalities(data: FC): void {
     if (this.munsLoaded) return;

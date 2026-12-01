@@ -36,6 +36,7 @@ function render(meta: Meta, lang: Lang): void {
     vcities: meta.elections.districtCityNames26.join(", "),
     vdist: formatInt(meta.elections.districts26, lang),
     v23: formatInt(meta.elections.sections23, lang),
+    pyear: String(meta.pyramid.year),
     d: date,
   };
   const P = (k: AboutKey) => `<p>${fill(A(k), vars)}</p>`;
@@ -66,7 +67,7 @@ function render(meta: Meta, lang: Lang): void {
     <p class="lead">${esc(A("intro"))}</p>
     <h2>${esc(A("authorTitle"))}</h2><p>${A("author")}</p>
     <h2>${esc(A("creditTitle"))}</h2><p>${A("credit")}</p>
-    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}${P("how7")}${P("how8")}${P("how9")}${P("how10")}
+    <h2>${esc(A("howTitle"))}</h2>${P("how1")}${P("how2")}${P("how3")}${P("how4")}${P("how5")}${P("how6")}${P("how7")}${P("how8")}${P("how9")}${P("how10")}${P("how11")}
     <h2>${esc(A("lensesTitle"))}</h2>
     <div class="table-wrap"><table class="data-table"><thead><tr>
       <th>${esc(A("colLens"))}</th><th class="num">${esc(A("colYear"))}</th><th class="num">${esc(A("colSpain"))}</th>

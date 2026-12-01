@@ -84,6 +84,18 @@
     "title_en": "Population and Housing Censuses 2021: indicators for census sections"
   },
   {
+    "id": "ine_censo_anual_68535",
+    "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/68535.csv",
+    "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=68535",
+    "retrieved": "2026-12-01",
+    "bytes": 861003705,
+    "sha256": "d809df17d25eea38263110c502c6531e1a073ad77762166c116eb91146b787d8",
+    "license": "Reuse permitted with attribution: \"Fuente: INE\" (INE legal notice)",
+    "publisher": "INE",
+    "title_es": "Censo anual de población: población por sexo, edad (grupos quinquenales) y nacionalidad, por municipios",
+    "title_en": "Annual Population Census: population by sex, age (five-year groups) and nationality, by municipality"
+  },
+  {
     "id": "ine_padron_29005",
     "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/29005.csv",
     "page": "https://www.ine.es/jaxiT3/Tabla.htm?t=29005",

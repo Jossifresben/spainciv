@@ -29,13 +29,20 @@ export function makePlaces(rows: PlaceRow[]): Place[] {
   }));
 }
 
-/** Named districts as searchable places: [code7, name, municipality, …]; unnamed ones are left out. */
-export function makeDistrictPlaces(rows: PlaceRow[]): Place[] {
-  return rows
-    .filter((r) => typeof r[1] === "string" && r[1])
-    .map(([code, name, mun, lon, lat, minx, miny, maxx, maxy, pop]) => ({
-      code, name, prov: mun.slice(0, 2), parent: mun, lon, lat, bbox: [minx, miny, maxx, maxy], pop, keys: keysFor(name),
-    }));
+/**
+ * Every mapped census district as a searchable place: [code7, name | null, municipality, …].
+ * A named district is found by its name, or its municipality's name plus its name ("madrid chamberi");
+ * an unnamed one by its municipality plus its number ("malaga distrito 3", "malaga district 3", "malaga 3").
+ */
+export function makeDistrictPlaces(rows: PlaceRow[], munName: (code: string) => string = () => ""): Place[] {
+  return rows.map(([code, name, mun, lon, lat, minx, miny, maxx, maxy, pop]) => {
+    const city = munName(mun);
+    const n = Number(code.slice(5));
+    const keys = name
+      ? [...keysFor(name), ...keysFor(city).map((c) => `${c} ${normalize(name)}`)]
+      : keysFor(city).flatMap((c) => [`${c} distrito ${n}`, `${c} district ${n}`, `${c} ${n}`]);
+    return { code, name: name || `${city} ${n}`, prov: mun.slice(0, 2), parent: mun, lon, lat, bbox: [minx, miny, maxx, maxy], pop, keys };
+  });
 }
 
 function score(p: Place, q: string): number {

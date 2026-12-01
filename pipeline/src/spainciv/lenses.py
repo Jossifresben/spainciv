@@ -23,6 +23,7 @@ DEMO, RENTA, GINI, PADRON, SECC = (
 FUENTES, UMBRALES = "ine_adrh_fuentes_30825", "ine_adrh_umbrales_30829"
 CENSO, SECC21 = "ine_censo2021_secciones", "ine_secciones_2021"
 VOTE26, VOTE23, SECC23 = "interior_29n_dossier", "interior_congreso_202307_mesa", "ine_secciones_2023"
+CAP = "ine_censo_anual_68535"
 DEM = "copernicus_dem_glo90"
 
 
@@ -50,6 +51,10 @@ LENSES: list[LensDef] = [
     LensDef("under18", "people", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de población menor de 18 años"),
     LensDef("foreign", "people", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de población española", complement=True),
     LensDef("bornabroad", "people", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("women", "people", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("dependency", "people", "per100", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("ageing", "people", "per100", "log", 0, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("masc", "people", "per100", "log", 0, "mun", 2026, (CAP, SECC), factor=100.0),
     LensDef("income", "economy", "eur", "linear", 0, "sec", 2024, (RENTA, DEMO), "Renta neta media por persona"),
     LensDef("gini", "economy", "index", "linear", 1, "sec", 2024, (GINI, DEMO), "Índice de Gini"),
     LensDef("poverty", "economy", "pct", "linear", 1, "sec", 2024, (UMBRALES, DEMO),
@@ -61,8 +66,13 @@ LENSES: list[LensDef] = [
     LensDef("unemployment", "work", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("employment", "work", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("tertiary", "work", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("students", "work", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("retired", "work", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("hhsize", "households", "people", "linear", 2, "sec", 2024, (DEMO,), HH_SIZE),
     LensDef("single", "households", "pct", "linear", 1, "sec", 2024, (DEMO,), "Porcentaje de hogares unipersonales", weight="hh"),
+    LensDef("bighh", "households", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("divorced", "households", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
+    LensDef("widowed", "households", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("nonmain", "housing", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("renting", "housing", "pct", "linear", 1, "sec", 2021, (CENSO, SECC21), factor=100.0),
     LensDef("win26", "vote26", "party", "categorical", 1, "mun", 2026, (VOTE26, SECC)),

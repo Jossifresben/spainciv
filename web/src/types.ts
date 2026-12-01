@@ -53,6 +53,8 @@ export interface Meta {
   totals: { population: number; municipalities: number; sections: number; unmatchedPadronCodes: string[] };
   lenses: Lens[];
   sources: Source[];
+  /** population pyramids: Spain's 84 counts here, municipalities in data/pyramid/{province}.json */
+  pyramid: { year: number; ages: string[]; spain: number[]; municipalities: number };
 }
 
 /** [code, name, province, lon, lat, minx, miny, maxx, maxy, population 2025] */

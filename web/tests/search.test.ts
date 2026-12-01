@@ -45,14 +45,25 @@ describe("searchPlaces", () => {
 });
 
 describe("district search", () => {
-  it("finds named districts and remembers their municipality", () => {
-    const rows = [
-      ["2807902", "Arganzuela", "28079", -3.7, 40.4, -3.72, 40.39, -3.68, 40.41, 160028],
-      ["2807903", null, "28079", -3.68, 40.41, -3.7, 40.4, -3.66, 40.42, 121487],
-    ] as never;
-    const d = makeDistrictPlaces(rows);
-    expect(d.map((p) => p.code)).toEqual(["2807902"]);
+  const rows = [
+    ["2807902", "Arganzuela", "28079", -3.7, 40.4, -3.72, 40.39, -3.68, 40.41, 160028],
+    ["2906703", null, "29067", -4.4, 36.7, -4.42, 36.69, -4.38, 36.71, 61000],
+  ] as never;
+  const d = makeDistrictPlaces(rows, (c) => ({ "28079": "Madrid", "29067": "Málaga" })[c] ?? "");
+
+  it("finds named districts by name or with their city, and remembers their municipality", () => {
+    expect(searchPlaces("arganz", d)[0].code).toBe("2807902");
+    expect(searchPlaces("madrid argan", d)[0].code).toBe("2807902");
     expect(d[0].parent).toBe("28079");
-    expect(searchPlaces("arganz", d)[0].name).toBe("Arganzuela");
+  });
+
+  it("finds unnamed districts by city and number, in either language", () => {
+    for (const q of ["malaga distrito 3", "Málaga district 3", "malaga 3"]) expect(searchPlaces(q, d)[0]?.code).toBe("2906703");
+    expect(searchPlaces("malaga 4", d)).toEqual([]);
+  });
+
+  it("lists a city before its districts", () => {
+    const all = [...places, ...d];
+    expect(searchPlaces("madrid", all)[0].code).toBe("28079");
   });
 });

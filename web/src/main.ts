@@ -5,6 +5,8 @@ import { formatNumber, formatValue } from "./format";
 import { detectLang, t, type Key } from "./i18n";
 import { CanaryInset } from "./inset";
 import { homePadding } from "./framing";
+import { GroupLoader, type ValuesFile } from "./groups";
+import { renderPyramid, type PyramidFile } from "./pyramid";
 import { renderLegend } from "./legend";
 import { renderPartyLegend } from "./legend-party";
 import { AtlasMap, CANARIAS, CEUTA_MELILLA, PENINSULA } from "./map";
@@ -67,14 +69,39 @@ async function boot(): Promise<void> {
     placeByCode: new Map(places.map((p) => [p.code, p])),
     placesFile,
     hexByKey: new Map(hexes.features.map((f) => [String(f.properties.h), f.properties])),
-    hexValues: new Map(meta.lenses.map((l) => [l.id, hexes.features.map((f) => f.properties[l.id] as Value)])),
+    hexValues: new Map(),
     muns: null,
     cities: null,
     districts: null,
     districtRows: new Map((placesFile.districts ?? []).map((r) => [r[0], r])),
-    searchable: [...places, ...makeDistrictPlaces(placesFile.districts ?? [])],
+    searchable: [...places, ...makeDistrictPlaces(placesFile.districts ?? [], (c) => places.find((p) => p.code === c)?.name ?? "")],
   };
   const lens = () => ctx.lenses.get(state.lens)!;
+
+  // --- lens values load one group at a time (data/v/{group}-{kind}.json) ------------
+  const features: Partial<Record<Kind, FC["features"]>> = { hex: hexes.features };
+  const layerFC: Partial<Record<Kind, FC>> = { hex: hexes };
+  const pendingRefresh = new Set<Kind>();
+  const groups = new GroupLoader((path) => getJSON<ValuesFile>(path), (kind) => {
+    const f = features[kind]!;
+    if (kind === "hex") ctx.hexValues = new Map(meta.lenses.map((l) => [l.id, f.map((x) => x.properties[l.id] as Value)]));
+    else ctx[kind === "mun" ? "muns" : kind === "dis" ? "districts" : "cities"] = buildLayerData(f, meta.lenses, kind === "city" ? "h" : "c");
+    // One setData per layer per frame, however many groups arrive together.
+    if (!pendingRefresh.size) requestAnimationFrame(() => {
+      for (const k of pendingRefresh) {
+        atlas.refreshData(k, layerFC[k] as never);
+        if (k === "hex") void inset.refresh();
+      }
+      pendingRefresh.clear();
+    });
+    pendingRefresh.add(kind);
+  });
+  const loadedKinds = () => (Object.keys(features) as Kind[]);
+  /** The current lens's values on every layer loaded so far. */
+  const ensureLens = () => Promise.all(loadedKinds().map((k) => groups.ensure(k, lens().group, features[k]!)));
+  /** Every group for one layer: what a place's profile lists. */
+  const ensureProfile = (kind: Kind) =>
+    features[kind] ? Promise.all([...new Set(meta.lenses.map((l) => l.group))].map((g) => groups.ensure(kind, g, features[kind]!))) : Promise.resolve([]);
 
   const atlas = new AtlasMap({
     container: $("map"),
@@ -137,6 +164,29 @@ async function boot(): Promise<void> {
     $("ranking").hidden = state.sel !== null;
     drawPeek();
     drawLegend();
+    void drawPyramid();
+  }
+
+  const pyramids = new Map<string, Promise<PyramidFile>>();
+  /** Spain's pyramid when nothing is selected, a municipality's when one is (its province's file loads once). */
+  async function drawPyramid(): Promise<void> {
+    const el = $("pyramid");
+    const sel = state.sel;
+    if (sel && sel.kind !== "mun") { el.hidden = true; return; }
+    const py = meta.pyramid;
+    let counts = py.spain;
+    let name = t("spain.title", state.lang);
+    if (sel) {
+      const prov = sel.key.slice(0, 2);
+      if (!pyramids.has(prov)) pyramids.set(prov, getJSON<PyramidFile>(`data/pyramid/${prov}.json`));
+      const file = await pyramids.get(prov)!.catch(() => null);
+      if (state.sel !== sel) return; // the selection changed while the file loaded
+      if (!file?.m[sel.key]) { el.hidden = true; return; }
+      counts = file.m[sel.key];
+      name = ctx.placeByCode.get(sel.key)?.name ?? sel.key;
+    }
+    renderPyramid(el, counts, py.spain, py.ages, py.year, name, state.lang);
+    el.hidden = false;
   }
 
   /** The phone's collapsed sheet: the place (or Spain) and its value, plus a search button. */
@@ -180,8 +230,11 @@ async function boot(): Promise<void> {
   }
 
   // --- actions -------------------------------------------------------------------
-  function setLens(id: string): void {
+  async function setLens(id: string): Promise<void> {
     state.lens = id;
+    renderLensSelect($<HTMLSelectElement>("lens-select"), ctx, state.lens, state.lang, setLens);
+    await ensureLens();
+    if (state.lens !== id) return; // another lens was picked while this one loaded
     atlas.setLens(lens());
     void inset.setLens(lens());
     drawPanel();
@@ -234,14 +287,23 @@ async function boot(): Promise<void> {
       }
     }
     drawSelection();
+    if (sel) void layerReady(sel.kind).then(() => ensureProfile(sel.kind)).then(() => { if (state.sel === sel) drawSelection(); });
     $("panel").querySelector(".panel-body")?.scrollTo({ top: 0 });
     remember();
     syncUrl();
   }
 
+  /** A layer's features, loaded (with the current lens's group) when first needed. */
+  function layerReady(kind: Kind): Promise<void> {
+    return kind === "mun" ? ensureMuns() : kind === "dis" ? ensureDistricts() : kind === "city" ? ensureCities() : Promise.resolve();
+  }
+
   let munsPromise: Promise<void> | null = null;
   function ensureMuns(): Promise<void> {
-    munsPromise ??= getJSON<FC>("data/municipalities.geojson").then((fc) => {
+    munsPromise ??= getJSON<FC>("data/municipalities.geojson").then(async (fc) => {
+      features.mun = fc.features;
+      layerFC.mun = fc;
+      await groups.ensure("mun", lens().group, fc.features);
       ctx.muns = buildLayerData(fc.features, meta.lenses, "c");
       atlas.setMunicipalities(fc as never);
       drawRanking();
@@ -253,7 +315,10 @@ async function boot(): Promise<void> {
   let districtsPromise: Promise<void> | null = null;
   /** Census districts load the first time the map zooms into a city (or a link or search names one). */
   function ensureDistricts(): Promise<void> {
-    districtsPromise ??= getJSON<FC>("data/districts.geojson").then((fc) => {
+    districtsPromise ??= getJSON<FC>("data/districts.geojson").then(async (fc) => {
+      features.dis = fc.features;
+      layerFC.dis = fc;
+      await groups.ensure("dis", lens().group, fc.features);
       ctx.districts = buildLayerData(fc.features, meta.lenses, "c");
       const labels = {
         type: "FeatureCollection",
@@ -271,8 +336,11 @@ async function boot(): Promise<void> {
   let citiesPromise: Promise<void> | null = null;
   /** City hexagons load the first time the map zooms in close (or a link names one). */
   function ensureCities(): Promise<void> {
-    citiesPromise ??= getJSON<FC>("data/cities.geojson").then((fc) => {
+    citiesPromise ??= getJSON<FC>("data/cities.geojson").then(async (fc) => {
       cityFeatures = fc.features;
+      features.city = fc.features;
+      layerFC.city = fc;
+      await groups.ensure("city", lens().group, fc.features);
       ctx.cities = buildLayerData(fc.features, meta.lenses, "h");
       atlas.setCities(fc as never);
       drawSelection();
@@ -328,6 +396,7 @@ async function boot(): Promise<void> {
   $("relief-chip").addEventListener("click", () => { atlas.setRelief(!atlas.reliefOn()); syncRelief(); });
   syncRelief();
 
+  await groups.ensure("hex", lens().group, hexes.features);
   drawChrome();
   drawPanel();
   await atlas.ready;

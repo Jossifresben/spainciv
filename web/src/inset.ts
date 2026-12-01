@@ -9,9 +9,11 @@ type FC = { type: "FeatureCollection"; features: { properties: Record<string, un
 export class CanaryInset {
   private map: MLMap;
   private ready: Promise<void>;
+  private canary: FC;
 
   constructor(container: HTMLElement, hexes: FC, onClick: () => void) {
     const canary = { ...hexes, features: hexes.features.filter((f) => f.properties.f === "C") };
+    this.canary = canary;
     this.map = new MLMap({
       container,
       style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#dcdfe0" } }] },
@@ -32,6 +34,12 @@ export class CanaryInset {
       }),
     );
     container.addEventListener("click", onClick);
+  }
+
+  /** The hexagons' properties changed (a lens group loaded): redraw from them. */
+  async refresh(): Promise<void> {
+    await this.ready;
+    (this.map.getSource("c") as unknown as { setData: (d: unknown) => void }).setData(this.canary);
   }
 
   async setLens(lens: Lens): Promise<void> {
