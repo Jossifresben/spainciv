@@ -1,11 +1,13 @@
 # Hexpaña
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24702253.svg)](https://doi.org/10.5281/zenodo.24702253)
+
 **Spain, municipality by municipality, from public data.**
 *España, municipio a municipio, con datos públicos.*
 
 **[Open the map → hexpana.onrender.com](https://hexpana.onrender.com)** (in English: [/en](https://hexpana.onrender.com/en)) · Source: [github.com/Jossifresben/spainciv](https://github.com/Jossifresben/spainciv) · Licence: MIT
 
-**Author:** Jose "Jossi" Fresco Benaim · ORCID [0009-0000-2026-0836](https://orcid.org/0009-0000-2026-0836)
+**Author:** Jose "Jossi" Fresco Benaim · ORCID [0009-0000-2026-0836](https://orcid.org/0009-0000-2026-0836) · DOI [10.5281/zenodo.24702253](https://doi.org/10.5281/zenodo.24702253)
 
 ![Hexpaña: population density of Spain on a mosaic of equal-area hexagons](docs/img/spain-density.jpg)
 
@@ -128,9 +130,9 @@ The live site is a static site on [Render](https://render.com), defined in `rend
 
 ## How to cite
 
-The citation metadata is in [`CITATION.cff`](CITATION.cff), and GitHub's "Cite this repository" button uses it.
+Every release is archived on Zenodo. The DOI [10.5281/zenodo.24702253](https://doi.org/10.5281/zenodo.24702253) always points to the latest version; version 0.2.0 has its own DOI, [10.5281/zenodo.24702254](https://doi.org/10.5281/zenodo.24702254). The citation metadata is in [`CITATION.cff`](CITATION.cff), and GitHub's "Cite this repository" button uses it.
 
-> Fresco Benaim, J. (2026). *Hexpaña: Spain as an equal-area hex map built from public data* (version 0.2.0) [software]. https://github.com/Jossifresben/spainciv
+> Fresco Benaim, J. (2026). *Hexpaña: Spain as an equal-area hex map built from public data* (version 0.2.0) [software]. Zenodo. https://doi.org/10.5281/zenodo.24702253
 
 ## How it was built
 

@@ -7,6 +7,14 @@ authors:
     given-names: "Jose"
     alias: "Jossi"
     orcid: "https://orcid.org/0009-0000-2026-0836"
+doi: "10.5281/zenodo.24702253"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24702253"
+    description: "All versions (always resolves to the latest)"
+  - type: doi
+    value: "10.5281/zenodo.24702254"
+    description: "Version 0.2.0"
 repository-code: "https://github.com/Jossifresben/spainciv"
 url: "https://hexpana.onrender.com"
 abstract: >-
