@@ -1,0 +1,36 @@
+{
+  "title": "Hexpaña: Spain as an equal-area hex map built from public data",
+  "upload_type": "software",
+  "version": "0.2.0",
+  "creators": [
+    {
+      "name": "Fresco Benaim, Jose",
+      "orcid": "0009-0000-2026-0836"
+    }
+  ],
+  "description": "<p>Hexpaña is an interactive, bilingual (Spanish/English) map of Spain built only from public data, with a reproducible data pipeline and a static web application. Live at <a href=\"https://hexpana.onrender.com\">hexpana.onrender.com</a> (English: <a href=\"https://hexpana.onrender.com/en\">/en</a>).</p><p>It works at four levels of detail: 5,310 equal-area hexagons (12.5 km, Lambert azimuthal equal-area frames for the mainland and the Canary Islands); the 8,132 municipalities; 3,392 census districts inside cities; and 8,207 hexagons of about 1 km² in every big city. Lenses cover population density and change, age, nationality, net income, inequality (Gini), household size and composition, average elevation and average slope.</p><p>Values are allocated from INE's 36,554 census sections by exact geometric overlay, as ratios of additive quantities (never averages of averages), with totals conserved; missing values are never shown as zero. Every input is recorded with its URL, date, size and SHA-256 in a provenance manifest.</p><p>Data sources: INE (Spanish Statistics Office) municipal register, Household Income Distribution Atlas and census-section boundaries; Copernicus DEM GLO-90; OpenStreetMap district boundaries (ODbL). The idea of a country drawn as a hex mosaic from public data comes from Andrej Karpathy's usaciv; Hexpaña is an independent design and implementation, built with Claude Code.</p>",
+  "license": "mit",
+  "access_right": "open",
+  "language": "eng",
+  "keywords": [
+    "Spain",
+    "INE",
+    "census sections",
+    "census districts",
+    "hexagonal grid",
+    "equal-area projection",
+    "income atlas",
+    "open data",
+    "data visualization",
+    "Copernicus DEM",
+    "MapLibre"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://hexpana.onrender.com",
+      "relation": "isDocumentedBy",
+      "resource_type": "other"
+    }
+  ],
+  "notes": "Code: MIT. Data keep their licences: INE (reuse with attribution, \"Fuente: INE\"); Copernicus DEM GLO-90 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA); OpenStreetMap (ODbL 1.0)."
+}
