@@ -3,9 +3,9 @@ const es = {
   title: "Acerca de Hexpaña",
   intro:
     "Hexpaña es un mapa interactivo para explorar España con datos públicos: quién vive dónde, qué edad tiene, cuánto gana y cómo son sus hogares. Cada cifra procede de una fuente oficial registrada y la calcula código reproducible.",
-  authorTitle: "Autoría",
+  authorTitle: "Créditos",
   author:
-    'Diseño, datos y código: <strong>Jose «Jossi» Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>. El código es abierto (licencia MIT): <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
+    'Idea, dirección y revisión: <strong>Jose «Jossi» Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>.<br>Código: <strong>Claude Opus 5.5</strong> (Anthropic), en <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>.<br>Código abierto, licencia MIT: <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
   citeTitle: "Cómo citar",
   cite:
     'Fresco Benaim, J. (2026). <em>Hexpaña: España en un mapa hexagonal de igual superficie con datos públicos</em> (versión 0.2.0) [software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24702253" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.24702253</a>',
@@ -70,9 +70,9 @@ const en: typeof es = {
   title: "About Hexpaña",
   intro:
     "Hexpaña is an interactive map for exploring Spain through public data: who lives where, how old they are, what they earn and what their households look like. Every figure comes from a recorded official source and is computed by reproducible code.",
-  authorTitle: "Author",
+  authorTitle: "Credits",
   author:
-    'Design, data and code: <strong>Jose "Jossi" Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>. The code is open source (MIT licence): <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
+    'Concept, direction and review: <strong>Jose "Jossi" Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>.<br>Code: <strong>Claude Opus 5.5</strong> (Anthropic), in <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>.<br>Open source, MIT licence: <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
   citeTitle: "How to cite",
   cite:
     'Fresco Benaim, J. (2026). <em>Hexpaña: Spain as an equal-area hex map built from public data</em> (version 0.2.0) [software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24702253" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.24702253</a>',

@@ -7,7 +7,9 @@
 
 **[Open the map → hexpana.onrender.com](https://hexpana.onrender.com)** (in English: [/en](https://hexpana.onrender.com/en)) · Source: [github.com/Jossifresben/spainciv](https://github.com/Jossifresben/spainciv) · Licence: MIT
 
-**Author:** Jose "Jossi" Fresco Benaim · ORCID [0009-0000-2026-0836](https://orcid.org/0009-0000-2026-0836) · DOI [10.5281/zenodo.24702253](https://doi.org/10.5281/zenodo.24702253)
+**Concept, direction and review:** Jose "Jossi" Fresco Benaim · ORCID [0009-0000-2026-0836](https://orcid.org/0009-0000-2026-0836)  
+**Code:** Claude Opus 5.5 (Anthropic), in [Claude Code](https://claude.com/claude-code)  
+**DOI:** [10.5281/zenodo.24702253](https://doi.org/10.5281/zenodo.24702253)
 
 ![Hexpaña: population density of Spain on a mosaic of equal-area hexagons](docs/img/spain-density.jpg)
 
