@@ -7,6 +7,7 @@ import { CanaryInset } from "./inset";
 import { homePadding } from "./framing";
 import { GroupLoader, type ValuesFile } from "./groups";
 import { renderPyramid, type PyramidFile } from "./pyramid";
+import { setupMobileNotice } from "./notice";
 import { renderLegend } from "./legend";
 import { renderPartyLegend } from "./legend-party";
 import { AtlasMap, CANARIAS, CEUTA_MELILLA, PENINSULA } from "./map";
@@ -399,6 +400,7 @@ async function boot(): Promise<void> {
   await groups.ensure("hex", lens().group, hexes.features);
   drawChrome();
   drawPanel();
+  setupMobileNotice($("mobile-notice"), $<HTMLButtonElement>("mn-continue"), isMobile());
   await atlas.ready;
   atlas.setLang(state.lang);
   atlas.setLens(lens());

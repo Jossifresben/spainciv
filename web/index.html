@@ -93,6 +93,14 @@
 
       <div id="tooltip" class="tooltip" hidden></div>
     </div>
+    <div id="mobile-notice" class="mobile-notice" role="dialog" aria-modal="true" aria-labelledby="mn-title" hidden>
+      <div class="mn-card">
+        <svg class="mn-icon" viewBox="0 0 32 32" aria-hidden="true"><path fill="#256abf" d="M16 1.5 28.6 8.75v14.5L16 30.5 3.4 23.25V8.75z"/><path fill="#cde2fb" d="M16 9.5 22.1 13v7L16 23.5 9.9 20v-7z"/></svg>
+        <h2 id="mn-title" data-i18n="notice.title"></h2>
+        <p data-i18n="notice.body"></p>
+        <button id="mn-continue" class="mn-continue" data-i18n="notice.continue"></button>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
