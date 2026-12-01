@@ -144,9 +144,9 @@ The live site is a static site on [Render](https://render.com), defined in `rend
 
 ## How to cite
 
-Every release is archived on Zenodo. The DOI [10.5281/zenodo.24702253](https://doi.org/10.5281/zenodo.24702253) always points to the latest version; version 0.2.0 has its own DOI, [10.5281/zenodo.24702254](https://doi.org/10.5281/zenodo.24702254). The citation metadata is in [`CITATION.cff`](CITATION.cff), and GitHub's "Cite this repository" button uses it.
+Every release is archived on Zenodo. The DOI [10.5281/zenodo.24702253](https://doi.org/10.5281/zenodo.24702253) always points to the latest version; version 0.3.0 has its own DOI, [10.5281/zenodo.24713169](https://doi.org/10.5281/zenodo.24713169) (version 0.2.0: [10.5281/zenodo.24702254](https://doi.org/10.5281/zenodo.24702254)). The citation metadata is in [`CITATION.cff`](CITATION.cff), and GitHub's "Cite this repository" button uses it.
 
-> Fresco Benaim, J. (2026). *Hexpaña: Spain as an equal-area hex map built from public data* (version 0.2.0) [software]. Zenodo. https://doi.org/10.5281/zenodo.24702253
+> Fresco Benaim, J. (2026). *Hexpaña: Spain as an equal-area hex map built from public data* (version 0.3.0) [software]. Zenodo. https://doi.org/10.5281/zenodo.24702253
 
 ## How it was built
 

@@ -13,16 +13,16 @@ identifiers:
     value: "10.5281/zenodo.24702253"
     description: "All versions (always resolves to the latest)"
   - type: doi
-    value: "10.5281/zenodo.24702254"
-    description: "Version 0.2.0"
+    value: "10.5281/zenodo.24713169"
+    description: "Version 0.3.0"
 repository-code: "https://github.com/Jossifresben/spainciv"
 url: "https://hexpana.onrender.com"
 abstract: >-
   An interactive, bilingual (Spanish/English) map of Spain built only from public data. Equal-area hexagons,
-  municipalities, census districts and 1 km² city hexagons show population, age, nationality, income,
-  inequality, households, elevation and slope, each traced to a recorded source (INE, Copernicus DEM,
-  OpenStreetMap). Every value is computed by a reproducible pipeline from census sections.
-version: "0.2.0"
-date-released: "2026-11-30"
+  municipalities, census districts and 1 km² city hexagons show population, age, nationality, place of birth,
+  income and its sources, inequality, unemployment, education, households, housing, elevation and slope,
+  each traced to a recorded source (INE, Copernicus DEM, OpenStreetMap). Every value is computed by a reproducible pipeline from census sections.
+version: "0.3.0"
+date-released: "2026-12-01"
 license: MIT
-keywords: [Spain, INE, census sections, census districts, hexagonal map, equal-area, income atlas, open data, Copernicus DEM]
+keywords: [Spain, INE, census sections, census districts, hexagonal map, equal-area, income atlas, census 2021, open data, Copernicus DEM]

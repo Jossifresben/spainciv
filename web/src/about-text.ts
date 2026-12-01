@@ -8,7 +8,7 @@ const es = {
     'Idea, dirección y revisión: <strong>Jose «Jossi» Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>.<br>Código: <strong>Claude Opus 5.5</strong> (Anthropic), en <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>.<br>Código abierto, licencia MIT: <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
   citeTitle: "Cómo citar",
   cite:
-    'Fresco Benaim, J. (2026). <em>Hexpaña: España en un mapa hexagonal de igual superficie con datos públicos</em> (versión 0.2.0) [software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24702253" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.24702253</a>',
+    'Fresco Benaim, J. (2026). <em>Hexpaña: España en un mapa hexagonal de igual superficie con datos públicos</em> (versión 0.3.0) [software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24702253" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.24702253</a>',
   creditTitle: "De dónde viene la idea",
   credit:
     'La idea de dibujar un país como un mosaico de hexágonos hecho solo con datos públicos es de <a href="https://karpathy.ai/usaciv/">usaciv</a>, de Andrej Karpathy, que lo hizo con Estados Unidos. Hexpaña es un diseño y una implementación independientes: no usa código, gráficos ni datos de usaciv, y su aspecto, sus indicadores y su método están pensados para España.',
@@ -79,7 +79,7 @@ const en: typeof es = {
     'Concept, direction and review: <strong>Jose "Jossi" Fresco Benaim</strong> · ORCID <a href="https://orcid.org/0009-0000-2026-0836" target="_blank" rel="noopener">0009-0000-2026-0836</a>.<br>Code: <strong>Claude Opus 5.5</strong> (Anthropic), in <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>.<br>Open source, MIT licence: <a href="https://github.com/Jossifresben/spainciv" target="_blank" rel="noopener">github.com/Jossifresben/spainciv</a>.',
   citeTitle: "How to cite",
   cite:
-    'Fresco Benaim, J. (2026). <em>Hexpaña: Spain as an equal-area hex map built from public data</em> (version 0.2.0) [software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24702253" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.24702253</a>',
+    'Fresco Benaim, J. (2026). <em>Hexpaña: Spain as an equal-area hex map built from public data</em> (version 0.3.0) [software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24702253" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.24702253</a>',
   creditTitle: "Where the idea comes from",
   credit:
     'The idea of drawing a country as a mosaic of hexagons built only from public data comes from Andrej Karpathy\'s <a href="https://karpathy.ai/usaciv/">usaciv</a>, which did it for the United States. Hexpaña is an independent design and implementation: it uses no code, graphics or data from usaciv, and its look, indicators and method are designed for Spain.',
